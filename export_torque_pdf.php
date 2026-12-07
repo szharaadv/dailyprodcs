@@ -2,12 +2,21 @@
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/standard_verdict.php';
+require_once __DIR__ . '/includes/pdf_signoff.php';
 require_login();
 $pdo = get_db();
 
 $section_id = (int)($_GET['section_id'] ?? 0);
-$month = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
-$year  = (int)($_GET['year'] ?? date('Y'));
+$rawDate = $_GET['date'] ?? '';
+$isDaily = ($_GET['mode'] ?? '') === 'daily' || $rawDate !== '';
+if ($isDaily) {
+    $date  = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) && strtotime($rawDate)) ? $rawDate : date('Y-m-d');
+    $month = (int)date('n', strtotime($date));
+    $year  = (int)date('Y', strtotime($date));
+} else {
+    $month = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
+    $year  = (int)($_GET['year'] ?? date('Y'));
+}
 
 // Torque section (fall back to the assembly section if id not given).
 if ($section_id) {
@@ -21,14 +30,23 @@ if (empty($section)) {
 if (!$section) { http_response_code(404); exit('Section Torque tidak ditemukan.'); }
 $department_id = (int)$section['department_id'];
 
+// "Kembali" target: prefer the ?back= page the export was launched from. Only
+// accept a safe same-directory relative *.php link to avoid open redirects.
+$backHref = 'view_assy_checksheets.php';
+$reqBack  = (string)($_GET['back'] ?? '');
+if ($reqBack !== '' && preg_match('/^[A-Za-z0-9_]+\.php(\?[A-Za-z0-9_%=&.\-]*)?$/', $reqBack)) {
+    $backHref = $reqBack;
+}
+
 // Doc-box metadata (fall back to the values on the paper form).
 $doc_title = trim((string)($section['doc_title'] ?? '')) ?: 'TORQUE CHECK SHEET REPORT';
-$doc_no    = trim((string)($section['doc_no'] ?? ''))   ?: 'F - AS - 05';
+$doc_no    = trim((string)($section['doc_no'] ?? ''))   ?: '-';
 $doc_rev   = ($section['doc_rev'] ?? '') !== '' ? $section['doc_rev'] : '0';
-$doc_date  = trim((string)($section['doc_date'] ?? '')) ?: '01 April 2026';
+$doc_date  = trim((string)($section['doc_date'] ?? '')) ?: '-';
 
-$monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-$monthLabel = $monthNames[$month] . ' ' . $year;
+$monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+$shortLabel  = $isDaily ? (date('d', strtotime($date)) . ' ' . $monthNames[$month] . ' ' . $year) : ($monthNames[$month] . ' ' . $year);
+$periodLabel = ($isDaily ? 'Date : ' : 'Month : ') . $shortLabel;
 
 // Logo embedded as data URI (works in the browser's print-to-PDF).
 $logoData = '';
@@ -40,14 +58,25 @@ foreach (['logo.png', 'yanmar-seeklogo.png'] as $f) {
 }
 
 // Engines for the month.
-$hq = $pdo->prepare(
-    "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, m.name AS model_name, ck.name AS checker
-     FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
-     LEFT JOIN m_user ck ON ck.id=h.checker_id
-     WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=?
-     ORDER BY h.tanggal, h.id"
-);
-$hq->execute([$department_id, $month, $year]);
+if ($isDaily) {
+    $hq = $pdo->prepare(
+        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, m.name AS model_name, ck.name AS checker
+         FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
+         LEFT JOIN m_user ck ON ck.id=h.checker_id
+         WHERE h.department_id=? AND h.status='submitted' AND h.tanggal=?
+         ORDER BY h.id"
+    );
+    $hq->execute([$department_id, $date]);
+} else {
+    $hq = $pdo->prepare(
+        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, m.name AS model_name, ck.name AS checker
+         FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
+         LEFT JOIN m_user ck ON ck.id=h.checker_id
+         WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=?
+         ORDER BY h.tanggal, h.id"
+    );
+    $hq->execute([$department_id, $month, $year]);
+}
 $engines = $hq->fetchAll();
 
 $dq = $pdo->prepare(
@@ -64,9 +93,9 @@ $total = count($engines);
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Torque Check Sheet Report — <?= $e($monthLabel) ?></title>
+<title>Torque Check Sheet Report — <?= $e($shortLabel) ?></title>
 <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { font-family: Calibri, "Segoe UI", Arial, sans-serif; margin: 0; background: #edeef0; color: #111; font-size: 11px; }
     .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; justify-content: center;
         padding: 12px; background: #fff; border-bottom: 1px solid #e3e3e6; }
@@ -114,12 +143,12 @@ $total = count($engines);
 </head>
 <body>
 <div class="toolbar">
-    <a class="btn btn-back" href="view_assy_checksheets.php">&larr; Kembali</a>
-    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF — <?= $e($monthLabel) ?> (<?= (int)$total ?> engine)</button>
+    <a class="btn btn-back" href="<?= $e($backHref) ?>">&larr; Kembali</a>
+    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF — <?= $e($shortLabel) ?> (<?= (int)$total ?> engine)</button>
 </div>
 
 <?php if (!$engines): ?>
-    <div class="page"><div class="empty">Tidak ada data Torque untuk <?= $e($monthLabel) ?>.</div></div>
+    <div class="page"><div class="empty">Tidak ada data Torque untuk <?= $e($periodLabel) ?>.</div></div>
 <?php endif; ?>
 
 <?php $pageNo = 0; foreach ($engines as $h): $pageNo++;
@@ -154,19 +183,18 @@ $total = count($engines);
             <td colspan="3" rowspan="2" class="title"><?= $e($doc_title) ?></td>
             <td class="dl">No. Doc</td><td class="dv"><?= $e($doc_no) ?></td>
         </tr>
-        <tr><td class="dl">Revisi</td><td class="dv"><?= $e($doc_rev) ?></td></tr>
+        <tr><td class="dl">Revision</td><td class="dv"><?= $e($doc_rev) ?></td></tr>
         <tr>
-            <td colspan="3" rowspan="2" class="month">Bulan : <?= $e($monthLabel) ?></td>
-            <td class="dl">Tgl</td><td class="dv"><?= $e($doc_date) ?></td>
+            <td colspan="3" rowspan="2" class="month"><?= strtoupper($e($periodLabel)) ?></td>
+            <td class="dl">Date</td><td class="dv"><?= $e($doc_date) ?></td>
         </tr>
-        <tr><td class="dl">Halaman</td><td class="dv"><?= $pageNo ?> / <?= (int)$total ?></td></tr>
+        <tr><td class="dl">Page</td><td class="dv"><?= $pageNo ?> / <?= (int)$total ?></td></tr>
     </table>
 
     <div class="banner">
         Checker: <?= $e($h['checker'] ?? '-') ?> &nbsp;|&nbsp;
         Model: <?= $e($h['model_name']) . $eng ?> &nbsp;|&nbsp;
-        Tanggal Cek: <?= $e($h['tanggal']) ?> &nbsp;|&nbsp;
-        Submitted: <?= $e($h['created_at']) ?>
+        Tanggal Cek: <?= $e($h['tanggal']) ?>
     </div>
 
     <table class="data">
@@ -183,10 +211,7 @@ $total = count($engines);
     </table>
     <div class="summary">Summary: <?= $n ?> item &mdash; Checked: <?= $n ?> &nbsp; OK: <?= $ok ?> &nbsp; NG: <?= $ng ?></div>
 
-    <div class="signs">
-        <div class="box">Checked By,<div class="line">(&nbsp;&nbsp; <?= $e($h['checker'] ?? '') ?> &nbsp;&nbsp;)</div></div>
-        <div class="box">Approved By,<div class="line">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div></div>
-    </div>
+    <?= signoff_footer_html($pdo, 'assy', (int)$h['id']) ?>
 </div>
 <?php endforeach; ?>
 

@@ -124,6 +124,7 @@ $page_subtitle = 'Painting · Search & view submitted checksheet results';
 require __DIR__ . '/includes/app_top.php';
 ?>
 
+<div class="filter-export-bar">
 <form method="get" class="admin-form filter-bar">
     <input type="hidden" name="department_id" value="<?= $selected_department_id ?>">
     <div class="form-grid">
@@ -157,7 +158,8 @@ require __DIR__ . '/includes/app_top.php';
     </div>
 </form>
 
-<?php $export_route = 'painting_list.php'; $export_dept = $selected_department_id; require __DIR__ . '/includes/export_button.php'; ?>
+<?php $export_route = 'painting_list.php'; $export_dept = $selected_department_id; $export_period_from_filter = 'both'; $export_hide_daily = true; require __DIR__ . '/includes/export_button.php'; ?>
+</div>
 
 <?php if ($missingByCondition): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'painting', $selected_department_id); ?>
@@ -209,11 +211,21 @@ require __DIR__ . '/includes/app_top.php';
                         &middot; <?= $g['condition_total'] ?> condition<?= $g['condition_total'] > 1 ? 's' : '' ?> checked
                     </div>
                 </div>
-                <?php if ($g['abnormal_total'] > 0): ?>
-                    <span class="cs-summary-badge cs-summary-badge-abnormal"><?= $g['abnormal_total'] ?> abnormal</span>
-                <?php else: ?>
-                    <span class="cs-summary-badge cs-summary-badge-ok">All normal</span>
-                <?php endif; ?>
+                <div class="cs-card-head-actions">
+                    <?php if ($g['abnormal_total'] > 0): ?>
+                        <span class="cs-summary-badge cs-summary-badge-abnormal"><?= $g['abnormal_total'] ?> abnormal</span>
+                    <?php else: ?>
+                        <span class="cs-summary-badge cs-summary-badge-ok">All normal</span>
+                    <?php endif; ?>
+                    <?php $dayBack = 'view_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : ''); ?>
+                    <?php $dayExportUrl = cs_daily_export_url($pdo, 'painting_list.php', (int)$selected_department_id, $g['tanggal'], $dayBack); ?>
+                    <?php if ($dayExportUrl): ?>
+                        <a class="cs-day-export" href="<?= htmlspecialchars($dayExportUrl) ?>" target="_blank" title="Export PDF harian untuk tanggal ini">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>Export Harian</span>
+                        </a>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <?php foreach ($g['times'] as $t): ?>

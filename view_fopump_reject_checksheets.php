@@ -28,7 +28,8 @@ $section_route = 'fopump_reject_list.php';
 $page_title = 'View Checksheets';
 $page_subtitle = 'Search & view FO Pump monthly reject logs';
 require __DIR__ . '/includes/app_top.php';
-$export_route = 'fopump_reject_list.php'; $export_dept = $department_id; require __DIR__ . '/includes/export_button.php';
+echo '<div class="filter-export-bar">';
+$export_route = 'fopump_reject_list.php'; $export_dept = $department_id; $export_period_from_filter = 'year'; require __DIR__ . '/includes/export_button.php';
 ?>
 
 <form method="get" class="admin-form filter-bar">
@@ -43,6 +44,7 @@ $export_route = 'fopump_reject_list.php'; $export_dept = $department_id; require
         </div>
     </div>
 </form>
+</div>
 
 <div class="cs-card-list">
     <?php foreach ($results as $row): ?>

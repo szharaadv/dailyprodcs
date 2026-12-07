@@ -57,7 +57,8 @@ $section_route = 'fopump_list.php';
 $page_title = 'View Checksheets';
 $page_subtitle = 'Search & view FO Pump daily reports';
 require __DIR__ . '/includes/app_top.php';
-$export_route = 'fopump_list.php'; $export_dept = $department_id; require __DIR__ . '/includes/export_button.php';
+echo '<div class="filter-export-bar">';
+$export_route = 'fopump_list.php'; $export_dept = $department_id; $export_period_from_filter = 'both'; require __DIR__ . '/includes/export_button.php';
 ?>
 
 <form method="get" class="admin-form filter-bar">
@@ -80,6 +81,7 @@ $export_route = 'fopump_list.php'; $export_dept = $department_id; require __DIR_
         </div>
     </div>
 </form>
+</div>
 
 <?php if ($missingDates): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'fopump', (int)$department_id); ?>

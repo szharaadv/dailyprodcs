@@ -88,6 +88,7 @@ require __DIR__ . '/includes/app_top.php';
 .cs-item-muted{background:#eef0f2;color:#6b7280;cursor:help;}
 </style>
 
+<div class="filter-export-bar">
 <form method="get" class="admin-form filter-bar">
     <div class="form-grid">
         <div class="form-row">
@@ -128,7 +129,8 @@ require __DIR__ . '/includes/app_top.php';
     </div>
 </form>
 
-<?php $export_route = 'assembly_list.php'; $export_dept = $selected_department_id; require __DIR__ . '/includes/export_button.php'; ?>
+<?php $export_route = 'assembly_list.php'; $export_dept = $selected_department_id; $export_period_from_filter = 'both'; require __DIR__ . '/includes/export_button.php'; ?>
+</div>
 
 <?php if ($missingDates): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'assy', (int)$selected_department_id); ?>

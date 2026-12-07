@@ -71,7 +71,8 @@ $section_route = '3s3t_list.php';
 $page_title = 'View Checksheets';
 $page_subtitle = 'Search & view Checksheet 3S-3T records';
 require __DIR__ . '/includes/app_top.php';
-$export_route = '3s3t_list.php'; $export_dept = $department_id; require __DIR__ . '/includes/export_button.php';
+echo '<div class="filter-export-bar">';
+$export_route = '3s3t_list.php'; $export_dept = $department_id; $export_period_from_filter = 'year'; require __DIR__ . '/includes/export_button.php';
 ?>
 
 <?php if (isset($_GET['deleted'])): ?><div class="alert alert-ok">Record deleted.</div><?php endif; ?>
@@ -97,6 +98,7 @@ $export_route = '3s3t_list.php'; $export_dept = $department_id; require __DIR__ 
         </div>
     </div>
 </form>
+</div>
 
 <div class="cs-card-list">
     <?php foreach ($results as $row): ?>

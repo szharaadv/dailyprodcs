@@ -63,7 +63,8 @@ $section_route = 'painting_prod_list.php';
 $page_title = 'View Checksheets';
 $page_subtitle = 'Search & view Painting daily reports';
 require __DIR__ . '/includes/app_top.php';
-$export_route = 'painting_prod_list.php'; $export_dept = $department_id; require __DIR__ . '/includes/export_button.php';
+echo '<div class="filter-export-bar">';
+$export_route = 'painting_prod_list.php'; $export_dept = $department_id; $export_period_from_filter = 'both'; require __DIR__ . '/includes/export_button.php';
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 ?>
@@ -88,6 +89,7 @@ $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July
         </div>
     </div>
 </form>
+</div>
 
 <?php if ($missingDates): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'painting_prod', (int)$department_id); ?>
