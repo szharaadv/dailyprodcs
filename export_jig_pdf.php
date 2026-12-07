@@ -9,6 +9,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/export_builders.php'; // _x_isng
 require_once __DIR__ . '/includes/pdf_report.php';
+require_once __DIR__ . '/includes/pdf_signoff.php';
 require_login();
 $pdo = get_db();
 
@@ -65,10 +66,11 @@ foreach ($jigs as $jig) {
         $detStmt->execute([$hdr['id']]);
         foreach ($detStmt->fetchAll() as $d) $vals[$d['jig_item_id'] . '-' . (int)$d['day']] = $d['result'];
     }
-    $signs = '<div class="signs">'
-        . '<div class="box">Checker,<div class="line">(&nbsp;&nbsp; ' . $e($hdr['checker'] ?? '') . ' &nbsp;&nbsp;)</div></div>'
-        . '<div class="box">Foreman,<div class="line">(&nbsp;&nbsp; ' . $e($hdr['foreman'] ?? '') . ' &nbsp;&nbsp;)</div></div>'
-        . '<div class="box">Supervisor,<div class="line">(&nbsp;&nbsp; ' . $e($hdr['supervisor'] ?? '') . ' &nbsp;&nbsp;)</div></div></div>';
+    $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_jigheader', [
+        ['col' => 'checker_id',    'title' => 'Dibuat oleh',    'role' => 'Checker'],
+        ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
+        ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+    ], (int)$hdr['id']) : '';
 
     if ($isDaily) {
         $rowsHtml = ''; $n = 0;

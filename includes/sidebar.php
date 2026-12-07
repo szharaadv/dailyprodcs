@@ -169,8 +169,18 @@ function icon(string $name): string
             <?php if ($draft_count > 0): ?><span class="nav-badge"><?= $draft_count ?></span><?php endif; ?>
         </a>
         <?php endif; ?>
-        <?php if ($section_route === 'fopump_check_list.php'): ?>
-        <a class="nav-item <?= $active_nav === 'fopump-check-status' ? 'active' : '' ?>" href="<?= $base_url ?>fopump_check_status.php">
+        <?php
+        // Status Approval link for any checksheet that carries a sign-off chain.
+        // FO Pump Check keeps its dedicated per-model daily status page; every
+        // other type uses the shared approval queue (my_approvals.php).
+        require_once __DIR__ . '/signoff.php';
+        $__soType = signoff_type_for_route($section_route ?? null);
+        if ($__soType):
+            $__soHref = $__soType === 'fopump_check'
+                ? $base_url . 'fopump_check_status.php'
+                : $base_url . 'my_approvals.php?type=' . urlencode($__soType);
+        ?>
+        <a class="nav-item <?= in_array($active_nav, ['fopump-check-status', 'my-approvals'], true) ? 'active' : '' ?>" href="<?= $__soHref ?>">
             <?= icon('folder') ?> Status Approval
         </a>
         <?php endif; ?>

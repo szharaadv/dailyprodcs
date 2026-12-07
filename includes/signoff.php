@@ -115,23 +115,26 @@ function _signoff_user_dept_ids(PDO $pdo, int $uid, string $route): array
 }
 
 /**
- * The "which records count right now" fragment, by period:
- *  - daily:   submitted, dated today (resets daily).
- *  - ongoing: submitted, any date (one record per model, no reset).
- *  - monthly: current month/year (grid sheets; status only if the table has it).
+ * The "which records are eligible for sign-off" fragment, by period. Sign-off is
+ * NOT restricted to the current day/month — any already-submitted sheet (incl.
+ * older dates) can still be signed, so a Foreman/Supervisor can backfill the
+ * digital signature on past sheets. The sign time is always NOW() (honest), the
+ * sheet's own date is unchanged.
+ *  - daily / ongoing: any submitted record.
+ *  - monthly: any grid header (status filter only if the table carries one).
  * Pass $alias = '' for a single-table UPDATE (bare column names).
  */
 function _signoff_period_where(array $cfg, string $alias = 'h'): string
 {
     $p = ($alias === '') ? '' : $alias . '.';
     switch ($cfg['period'] ?? 'daily') {
-        case 'ongoing':
-            return "{$p}status = 'submitted'";
         case 'monthly':
-            $st = !empty($cfg['has_status']) ? "{$p}status = 'submitted' AND " : '';
-            return $st . "{$p}month = MONTH(CURDATE()) AND {$p}year = YEAR(CURDATE())";
-        default: // daily
-            return "{$p}status = 'submitted' AND {$p}tanggal = CURDATE()";
+            // Monthly grids may auto-create a header with no status column; the
+            // checker_at gate (see _signoff_pending_where) keeps empty ones out.
+            return !empty($cfg['has_status']) ? "{$p}status = 'submitted'" : '1=1';
+        case 'ongoing':
+        default: // daily + ongoing
+            return "{$p}status = 'submitted'";
     }
 }
 
@@ -178,12 +181,30 @@ function signoff_pending_count(PDO $pdo, ?string $role, ?string $onlyType = null
     return $total;
 }
 
-/** Pending rows, each tagged with type/label/route/title. $onlyType scopes to one checksheet. */
-function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = null): array
+/**
+ * The "belongs to month M / year Y" fragment for a type, used by the approval
+ * filter. Date source differs by period: daily uses h.tanggal, ongoing uses
+ * h.created_at, monthly uses the h.month/h.year columns.
+ */
+function _signoff_month_where(array $cfg, int $month, int $year): string
+{
+    switch ($cfg['period'] ?? 'daily') {
+        case 'monthly': return "h.year = $year AND h.month = $month";
+        case 'ongoing': return "YEAR(h.created_at) = $year AND MONTH(h.created_at) = $month";
+        default:        return "YEAR(h.tanggal) = $year AND MONTH(h.tanggal) = $month";
+    }
+}
+
+/**
+ * Pending rows, each tagged with type/label/route/title. $onlyType scopes to one
+ * checksheet; $month/$year (both > 0) scope to one period so the list stays short.
+ */
+function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = null, ?int $month = null, ?int $year = null): array
 {
     if (_signoff_pending_where($role) === null) return [];
     $uid = (int)(current_user()['id'] ?? 0);
     $admin = is_admin();
+    $monthFilter = ($month && $year);
     $all = [];
     foreach (signoff_types() as $type => $cfg) {
         if ($onlyType !== null && $type !== $onlyType) continue;
@@ -193,6 +214,7 @@ function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = n
             if (!$depts) continue; // not an approver for this section
             $deptCond = ' AND ' . ($cfg['dept_col'] ?? 'h.department_id') . ' IN (' . implode(',', $depts) . ')';
         }
+        if ($monthFilter) $deptCond .= ' AND ' . _signoff_month_where($cfg, (int)$month, (int)$year);
         $cond = _signoff_pending_where($role, $cfg['period'] ?? 'daily');
         $sql = "SELECT h.id AS header_id, h.department_id,
                        {$cfg['title_expr']} AS title,

@@ -48,7 +48,7 @@ $page_title = 'View Checksheets';
 $page_subtitle = 'Search & view Bake Oven temperature records';
 require __DIR__ . '/includes/app_top.php';
 echo '<div class="filter-export-bar">';
-$export_route = 'bakeoven_list.php'; $export_dept = $department_id; $export_period_from_filter = 'year'; require __DIR__ . '/includes/export_button.php';
+$export_route = 'bakeoven_list.php'; $export_dept = $department_id; $export_period_from_filter = 'year'; $export_hide_daily = true; require __DIR__ . '/includes/export_button.php';
 ?>
 
 <form method="get" class="admin-form filter-bar">

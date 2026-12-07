@@ -771,6 +771,7 @@
     font-weight: 700;
     white-space: nowrap;
     text-decoration: none;
+    flex-shrink: 0;
     transition: background .15s, border-color .15s;
 }
 .cs-day-export:hover { background: #efe2e0; border-color: #d9c2bf; }

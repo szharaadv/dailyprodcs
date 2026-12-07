@@ -8,6 +8,7 @@
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/pdf_report.php';
+require_once __DIR__ . '/includes/pdf_signoff.php';
 require_login();
 $pdo = get_db();
 
@@ -65,9 +66,10 @@ foreach ($ovens as $ov) {
         foreach ($detStmt->fetchAll() as $d) $vals[$d['time_id'] . '-' . (int)$d['day']] = $d['actual_temp'];
     }
 
-    $signs = '<div class="signs">'
-        . '<div class="box">Diperiksa (Foreman),<div class="line">(&nbsp;&nbsp; ' . $e($hdr['foreman'] ?? '') . ' &nbsp;&nbsp;)</div></div>'
-        . '<div class="box">Disetujui (Supervisor),<div class="line">(&nbsp;&nbsp; ' . $e($hdr['supervisor'] ?? '') . ' &nbsp;&nbsp;)</div></div></div>';
+    $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_bakeoven_header', [
+        ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
+        ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+    ], (int)$hdr['id']) : '';
 
     if ($isDaily) {
         $rowsHtml = ''; $n = 0;
