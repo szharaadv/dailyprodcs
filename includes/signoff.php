@@ -97,6 +97,18 @@ function signoff_type_for_route(?string $route): ?string
 }
 
 /**
+ * Whether the person who fills a sheet ("Checked by") is already the Foreman for
+ * that checksheet. True for the Painting/Assembling groups — there the filler is
+ * a Foreman, so the check itself is the Foreman step and only the Supervisor
+ * signs separately (no separate "Menunggu Foreman"). False for the FO Pump group
+ * (filler = Operator, Foreman is a separate approver).
+ */
+function signoff_filler_is_foreman(string $type): bool
+{
+    return !in_array($type, ['fopump', 'fopump_check', 'fopump_test', 'fopump_reject'], true);
+}
+
+/**
  * Department ids the current user may approve for a given section route,
  * from m_user_section (the "Visible on check sheets" assignment in
  * Management → Users). This is how a Painting foreman/supervisor is kept
@@ -156,6 +168,22 @@ function _signoff_pending_where(?string $role, string $period = 'daily'): ?strin
 }
 
 /**
+ * Per-type pending fragment. For checksheets where the filler is the Foreman
+ * (Painting/Assembling groups) there is NO separate Foreman stage — the check is
+ * the Foreman step — so only the Supervisor is ever pending there. FO Pump keeps
+ * the Checker→Foreman→Supervisor queue.
+ */
+function _signoff_pending_where_type(string $type, ?string $role, string $period = 'daily'): ?string
+{
+    if (signoff_filler_is_foreman($type)) {
+        $gate = $period === 'monthly' ? 'h.checker_at IS NOT NULL AND ' : '';
+        if ($role === 'supervisor' || $role === 'admin') return $gate . 'h.supervisor_at IS NULL';
+        return null; // foreman/checker/none: nothing extra to sign here
+    }
+    return _signoff_pending_where($role, $period);
+}
+
+/**
  * Records awaiting the current user's sign-off today. Pass $onlyType to scope
  * to one checksheet (per-section queue); null counts across all types.
  */
@@ -173,7 +201,8 @@ function signoff_pending_count(PDO $pdo, ?string $role, ?string $onlyType = null
             if (!$depts) continue; // not an approver for this section
             $deptCond = ' AND ' . ($cfg['dept_col'] ?? 'h.department_id') . ' IN (' . implode(',', $depts) . ')';
         }
-        $cond = _signoff_pending_where($role, $cfg['period'] ?? 'daily');
+        $cond = _signoff_pending_where_type($type, $role, $cfg['period'] ?? 'daily');
+        if ($cond === null) continue; // nothing pending for this role on this type
         $total += (int) $pdo->query(
             "SELECT COUNT(*) FROM {$cfg['table']} h {$cfg['join']} WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond"
         )->fetchColumn();
@@ -215,7 +244,8 @@ function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = n
             $deptCond = ' AND ' . ($cfg['dept_col'] ?? 'h.department_id') . ' IN (' . implode(',', $depts) . ')';
         }
         if ($monthFilter) $deptCond .= ' AND ' . _signoff_month_where($cfg, (int)$month, (int)$year);
-        $cond = _signoff_pending_where($role, $cfg['period'] ?? 'daily');
+        $cond = _signoff_pending_where_type($type, $role, $cfg['period'] ?? 'daily');
+        if ($cond === null) continue; // nothing pending for this role on this type
         $sql = "SELECT h.id AS header_id, h.department_id,
                        {$cfg['title_expr']} AS title,
                        cc.name AS checker_name, h.checker_at,
@@ -253,6 +283,12 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
     elseif ($role === 'supervisor') { $idCol = 'supervisor_id';     $atCol = 'supervisor_at'; }
     else return ['ok' => false, 'error' => 'Peran Anda tidak bisa menandatangani.'];
 
+    // Painting/Assembling groups have no separate Foreman stage (the filler IS the
+    // Foreman), so a separate Foreman stamp there does nothing.
+    if ($role === 'foreman' && signoff_filler_is_foreman($type)) {
+        return ['ok' => false, 'error' => 'Checksheet ini tidak memakai tahap Foreman terpisah (pengisi dianggap Foreman).'];
+    }
+
     $uid = (int)(current_user()['id'] ?? 0);
     if ($uid <= 0) return ['ok' => false, 'error' => 'Sesi tidak valid.'];
 
@@ -283,9 +319,20 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
     return ['ok' => $stmt->rowCount() > 0];
 }
 
-/** The three sign-off steps for a header row, each: label/name/at/signed. */
-function signoff_steps(?array $h): array
+/**
+ * The sign-off steps for a header row, each: label/name/at/signed. For the
+ * Painting/Assembling groups (filler = Foreman) this is a 2-step chain where the
+ * Foreman step shows the filler (checker); otherwise the full Checker→Foreman→
+ * Supervisor chain.
+ */
+function signoff_steps(?array $h, ?string $type = null): array
 {
+    if ($type !== null && signoff_filler_is_foreman($type)) {
+        return [
+            ['role' => 'foreman',    'label' => 'Foreman',    'name' => $h['checker_name'] ?? null,    'at' => $h['checker_at'] ?? null],
+            ['role' => 'supervisor', 'label' => 'Supervisor', 'name' => $h['supervisor_name'] ?? null, 'at' => $h['supervisor_at'] ?? null],
+        ];
+    }
     return [
         ['role' => 'checker',    'label' => 'Checker',    'name' => $h['checker_name'] ?? null,    'at' => $h['checker_at'] ?? null],
         ['role' => 'foreman',    'label' => 'Foreman',    'name' => $h['foreman_name'] ?? null,    'at' => $h['foreman_at'] ?? null],
@@ -294,9 +341,14 @@ function signoff_steps(?array $h): array
 }
 
 /** Overall status of a record: label + css class (done|waiting|empty). */
-function signoff_overall(?array $h): array
+function signoff_overall(?array $h, ?string $type = null): array
 {
     if (!$h) return ['label' => 'Belum diisi', 'cls' => 'empty'];
+    if ($type !== null && signoff_filler_is_foreman($type)) {
+        if (!empty($h['supervisor_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
+        if (!empty($h['checker_at']))    return ['label' => 'Menunggu Supervisor', 'cls' => 'waiting'];
+        return ['label' => 'Belum diisi', 'cls' => 'empty'];
+    }
     if (!empty($h['supervisor_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
     if (!empty($h['foreman_at']))    return ['label' => 'Menunggu Supervisor', 'cls' => 'waiting'];
     if (!empty($h['checker_at']))    return ['label' => 'Menunggu Foreman', 'cls' => 'waiting'];
@@ -315,9 +367,9 @@ function signoff_time(?string $at): string
  * Render the shared stepper HTML for a header. $nextRole marks which pending
  * step is "next" (highlight); $youRole marks the viewer's own pending line.
  */
-function signoff_render_stepper(?array $h, ?string $nextRole = null, ?string $youRole = null): string
+function signoff_render_stepper(?array $h, ?string $nextRole = null, ?string $youRole = null, ?string $type = null): string
 {
-    $steps = signoff_steps($h);
+    $steps = signoff_steps($h, $type);
     $out = '<div class="signoff-stepper">';
     foreach ($steps as $i => $s) {
         $signed = !empty($s['at']);
@@ -345,8 +397,13 @@ function signoff_render_stepper(?array $h, ?string $nextRole = null, ?string $yo
 }
 
 /** Which role is "next" to act (first unsigned in order), or null if complete. */
-function signoff_next_role(?array $h): ?string
+function signoff_next_role(?array $h, ?string $type = null): ?string
 {
+    if ($type !== null && signoff_filler_is_foreman($type)) {
+        if (!$h || empty($h['checker_at'])) return 'checker'; // sheet not filled yet
+        if (empty($h['supervisor_at'])) return 'supervisor';
+        return null;
+    }
     if (!$h || empty($h['checker_at'])) return 'checker';
     if (empty($h['foreman_at'])) return 'foreman';
     if (empty($h['supervisor_at'])) return 'supervisor';

@@ -25,9 +25,10 @@ function signoff_boxes(string $type): array
         ['slot' => 'filler',  'title' => 'Dibuat oleh',   'role' => 'Operator'],
         ['slot' => 'foreman', 'title' => 'Disetujui oleh', 'role' => 'Foreman'],
     ];
-    // Painting & Assembling: Foreman -> Supervisor (the filler is not a signer).
+    // Painting & Assembling: the person who fills ("Checked by") IS the Foreman,
+    // so the Foreman box shows that filler; the Supervisor approves separately.
     $foremanSupervisor = [
-        ['slot' => 'foreman',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
+        ['slot' => 'filler',     'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
         ['slot' => 'supervisor', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
     ];
 
@@ -110,9 +111,11 @@ function _signoff_cells_html(array $items): string
         if ($signed) {
             $pill = '<div style="display:inline-block;background:#e8f7ee;color:#1f7a3d;border:1px solid #bfe6cd;'
                   . 'font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:9px;">&#10003; Ditandatangani digital</div>';
+            // Name + role only — the signed date/time is intentionally not shown
+            // on the PDF for now (the real timestamp is still stored in the DB).
             $inner .= $pill
                 . '<div style="font-weight:700;font-size:12px;margin-top:6px;">' . $esc($name ?: '-') . '</div>'
-                . '<div style="font-size:9.5px;color:#666;margin-top:1px;">' . $esc($it['role']) . ' &middot; ' . $esc(signoff_time($at)) . '</div>';
+                . '<div style="font-size:9.5px;color:#666;margin-top:1px;">' . $esc($it['role']) . '</div>';
         } else {
             $inner .= '<div style="margin-top:40px;border-top:1px solid #333;padding-top:4px;min-width:170px;">'
                 . '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div>'

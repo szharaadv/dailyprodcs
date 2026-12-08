@@ -86,11 +86,13 @@ require __DIR__ . '/includes/app_top.php';
             <td style="text-align:center;"><input type="checkbox" class="cs-check-row" data-type="<?= htmlspecialchars($row['type']) ?>" data-header-id="<?= (int)$row['header_id'] ?>"></td>
             <td><span class="signoff-badge empty" style="background:#eef2ff;color:#3949ab;"><?= htmlspecialchars($row['type_label']) ?></span></td>
             <td><b><?= htmlspecialchars($row['title']) ?></b></td>
-            <td><?= signoff_render_stepper($row, signoff_next_role($row), $role === 'admin' ? null : $role) ?></td>
+            <td><?= signoff_render_stepper($row, signoff_next_role($row, $row['type']), $role === 'admin' ? null : $role, $row['type']) ?></td>
             <td class="row-actions">
                 <?php
+                // Painting/Assembling groups have no separate Foreman step (filler = Foreman).
+                $fillerIsForeman = signoff_filler_is_foreman($row['type']);
                 $btns = [];
-                if (($role === 'foreman' || $role === 'admin') && empty($row['foreman_at'])) $btns[] = ['foreman', 'Tanda Tangan Foreman'];
+                if (!$fillerIsForeman && ($role === 'foreman' || $role === 'admin') && empty($row['foreman_at'])) $btns[] = ['foreman', 'Tanda Tangan Foreman'];
                 if (($role === 'supervisor' || $role === 'admin') && empty($row['supervisor_at'])) $btns[] = ['supervisor', 'Tanda Tangan Supervisor'];
                 foreach ($btns as [$r, $label]): ?>
                     <button type="button" class="btn signoff-sign-btn" style="padding:6px 12px;font-size:12px;"
