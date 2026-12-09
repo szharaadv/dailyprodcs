@@ -116,9 +116,13 @@ function pdf_render(array $o): void
     @media print {
         body { background: #fff; }
         .toolbar { display: none; }
-        .page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; page-break-after: always; }
+        /* Page margin 0 leaves the browser no room for its own header/footer
+           (URL, date, "1/7"); the paper margin lives on .page instead, cloned
+           onto every printed page when a sheet runs over one page. */
+        .page { width: auto; min-height: auto; margin: 0; padding: 12mm 10mm; box-shadow: none; page-break-after: always;
+                -webkit-box-decoration-break: clone; box-decoration-break: clone; }
         .page:last-child { page-break-after: auto; }
-        @page { size: A4 <?= $orientation ?>; margin: 12mm 10mm; }
+        @page { size: A4 <?= $orientation ?>; margin: 0; }
     }
 </style>
 </head>

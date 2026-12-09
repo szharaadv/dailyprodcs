@@ -160,9 +160,12 @@ $total = count($records);
     @media print {
         body { background: #fff; }
         .toolbar { display: none; }
-        .page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; page-break-after: always; }
+        /* Page margin 0 hides the browser's own header/footer (URL, page no.);
+           the paper margin lives on .page, cloned onto each printed page. */
+        .page { width: auto; min-height: auto; margin: 0; padding: 12mm 10mm; box-shadow: none; page-break-after: always;
+                -webkit-box-decoration-break: clone; box-decoration-break: clone; }
         .page:last-child { page-break-after: auto; }
-        @page { size: A4 portrait; margin: 12mm 10mm; }
+        @page { size: A4 portrait; margin: 0; }
     }
 </style>
 </head>

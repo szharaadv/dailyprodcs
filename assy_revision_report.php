@@ -71,8 +71,10 @@ $printed_stamp = date('d/m/Y H:i');   // actual print time
     @media print {
         body { background: #fff; }
         .toolbar { display: none; }
-        .sheet { box-shadow: none; margin: 0; max-width: none; padding: 0 6mm; }
-        @page { size: A4; margin: 14mm; }
+        /* Page margin 0 hides the browser's own header/footer (URL, page no.). */
+        .sheet { box-shadow: none; margin: 0; max-width: none; padding: 14mm 20mm;
+                 -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        @page { size: A4; margin: 0; }
     }
 </style>
 </head>

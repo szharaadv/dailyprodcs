@@ -17,30 +17,46 @@
  */
 require_once __DIR__ . '/signoff.php';
 
-/** Ordered sign-off boxes for a checksheet type: slot + box title + role label. */
-function signoff_boxes(string $type): array
+/**
+ * Ordered sign-off boxes for a checksheet type, given who filled it.
+ *
+ * FO Pump group: Operator (filler) -> Foreman (final approver), regardless of title.
+ *
+ * Painting & Assembling group: the person who fills ("Checked by") IS the approver
+ * at their own level, so it depends on the filler's job title:
+ *   - Supervisor filler  -> ONE box: "Disetujui oleh (Supervisor)" = the filler, and
+ *     the sheet is approved by that single signature (no separate Supervisor stage).
+ *   - otherwise (Foreman/other) -> "Diperiksa oleh (Foreman)" = the filler, then a
+ *     separate "Disetujui oleh (Supervisor)" stage.
+ */
+function signoff_chain(string $type, ?string $fillerTitle = null): array
 {
     // FO Pump: filler (Operator) -> Foreman as final approver.
-    $operatorForeman = [
-        ['slot' => 'filler',  'title' => 'Dibuat oleh',   'role' => 'Operator'],
-        ['slot' => 'foreman', 'title' => 'Disetujui oleh', 'role' => 'Foreman'],
-    ];
-    // Painting & Assembling: the person who fills ("Checked by") IS the Foreman,
-    // so the Foreman box shows that filler; the Supervisor approves separately.
-    $foremanSupervisor = [
+    if (in_array($type, ['fopump', 'fopump_check', 'fopump_test', 'fopump_reject'], true)) {
+        return [
+            ['slot' => 'filler',  'title' => 'Dibuat oleh',   'role' => 'Operator'],
+            ['slot' => 'foreman', 'title' => 'Disetujui oleh', 'role' => 'Foreman'],
+        ];
+    }
+
+    // Painting & Assembling: a Supervisor filler approves with a single signature.
+    if (strcasecmp((string)$fillerTitle, 'Supervisor') === 0) {
+        return [
+            ['slot' => 'filler', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+        ];
+    }
+
+    // Filler shown as Foreman; the Supervisor approves separately.
+    return [
         ['slot' => 'filler',     'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
         ['slot' => 'supervisor', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
     ];
+}
 
-    switch ($type) {
-        case 'fopump':
-        case 'fopump_check':
-        case 'fopump_test':
-        case 'fopump_reject':
-            return $operatorForeman;
-        default: // painting, painting_prod, paint_viscosity, washing, assy, 3s3t
-            return $foremanSupervisor;
-    }
+/** Back-compat wrapper: boxes without knowing the filler's title. */
+function signoff_boxes(string $type): array
+{
+    return signoff_chain($type, null);
 }
 
 /** Fetch the signer names/times for one header and render the footer HTML. */
@@ -50,8 +66,18 @@ function signoff_footer_html(PDO $pdo, string $type, int $headerId): string
     if (!$cfg) return _signoff_footer_markup($type, []);
 
     if ($headerId > 0) {
-        $sql = "SELECT h.checker_at, h.foreman_at, h.supervisor_at,
-                       cc.name AS filler_name, ff.name AS foreman_name, ss.name AS supervisor_name
+        // Daily/ongoing sheets only exist once the filler submits them, so a
+        // submitted sheet with a filler but no checker_at (e.g. rows imported in
+        // bulk before checker_at was recorded) still counts as signed by the
+        // filler — at the sheet's created_at. Monthly grids keep checker_at as
+        // the real "finalized" gate, so no fallback there.
+        $period = $cfg['period'] ?? 'daily';
+        $checkerAtExpr = $period === 'monthly'
+            ? 'h.checker_at'
+            : "COALESCE(h.checker_at, IF(h.status = 'submitted' AND h.{$cfg['checker_col']} IS NOT NULL, h.created_at, NULL))";
+        $sql = "SELECT $checkerAtExpr AS checker_at, h.foreman_at, h.supervisor_at,
+                       cc.name AS filler_name, cc.title AS filler_title,
+                       ff.name AS foreman_name, ss.name AS supervisor_name
                 FROM {$cfg['table']} h
                 LEFT JOIN m_user cc ON cc.id = h.{$cfg['checker_col']}
                 LEFT JOIN m_user ff ON ff.id = h.foreman_id
@@ -81,7 +107,7 @@ function _signoff_slot_value(string $slot, array $row): array
 function _signoff_footer_markup(string $type, array $row): string
 {
     $items = [];
-    foreach (signoff_boxes($type) as $b) {
+    foreach (signoff_chain($type, $row['filler_title'] ?? null) as $b) {
         [$name, $at] = _signoff_slot_value($b['slot'], $row);
         $items[] = ['title' => $b['title'], 'role' => $b['role'], 'name' => $name, 'at' => $at];
     }

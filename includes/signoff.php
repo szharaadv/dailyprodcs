@@ -173,11 +173,18 @@ function _signoff_pending_where(?string $role, string $period = 'daily'): ?strin
  * the Foreman step — so only the Supervisor is ever pending there. FO Pump keeps
  * the Checker→Foreman→Supervisor queue.
  */
-function _signoff_pending_where_type(string $type, ?string $role, string $period = 'daily'): ?string
+function _signoff_pending_where_type(array $cfg, string $type, ?string $role, string $period = 'daily'): ?string
 {
     if (signoff_filler_is_foreman($type)) {
         $gate = $period === 'monthly' ? 'h.checker_at IS NOT NULL AND ' : '';
-        if ($role === 'supervisor' || $role === 'admin') return $gate . 'h.supervisor_at IS NULL';
+        if ($role === 'supervisor' || $role === 'admin') {
+            // When the filler is a Supervisor, their single signature already
+            // approves the sheet — it never needs a separate Supervisor step, so
+            // exclude those records from the queue.
+            $ck = $cfg['checker_col'];
+            $notSup = "COALESCE((SELECT u.title FROM m_user u WHERE u.id = h.$ck), '') <> 'Supervisor'";
+            return $gate . "$notSup AND h.supervisor_at IS NULL";
+        }
         return null; // foreman/checker/none: nothing extra to sign here
     }
     return _signoff_pending_where($role, $period);
@@ -201,7 +208,7 @@ function signoff_pending_count(PDO $pdo, ?string $role, ?string $onlyType = null
             if (!$depts) continue; // not an approver for this section
             $deptCond = ' AND ' . ($cfg['dept_col'] ?? 'h.department_id') . ' IN (' . implode(',', $depts) . ')';
         }
-        $cond = _signoff_pending_where_type($type, $role, $cfg['period'] ?? 'daily');
+        $cond = _signoff_pending_where_type($cfg, $type, $role, $cfg['period'] ?? 'daily');
         if ($cond === null) continue; // nothing pending for this role on this type
         $total += (int) $pdo->query(
             "SELECT COUNT(*) FROM {$cfg['table']} h {$cfg['join']} WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond"
@@ -244,7 +251,7 @@ function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = n
             $deptCond = ' AND ' . ($cfg['dept_col'] ?? 'h.department_id') . ' IN (' . implode(',', $depts) . ')';
         }
         if ($monthFilter) $deptCond .= ' AND ' . _signoff_month_where($cfg, (int)$month, (int)$year);
-        $cond = _signoff_pending_where_type($type, $role, $cfg['period'] ?? 'daily');
+        $cond = _signoff_pending_where_type($cfg, $type, $role, $cfg['period'] ?? 'daily');
         if ($cond === null) continue; // nothing pending for this role on this type
         $sql = "SELECT h.id AS header_id, h.department_id,
                        {$cfg['title_expr']} AS title,
