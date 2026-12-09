@@ -41,6 +41,32 @@ $dq = $pdo->prepare(
      FROM t_3s3t_detail d JOIN m_3s3t_item i ON i.id=d.item_id WHERE d.header_id=? ORDER BY i.sort_order, i.id"
 );
 
+// Sign-off footer from what is picked on the sheet itself: the OP (operator)
+// dropdown is who checked it, the per-row PIC (Supervisor) is who approves it.
+// A stamped approval (supervisor_id/_at) still wins when present.
+$sq = $pdo->prepare(
+    "SELECT h.created_at, h.checker_at, op.name AS op_name, op.title AS op_title,
+            sv.name AS sv_name, h.supervisor_at,
+            (SELECT u.name FROM t_3s3t_detail d JOIN m_user u ON u.id = d.pic_id
+             WHERE d.header_id = h.id AND u.title = 'Supervisor'
+             GROUP BY u.id ORDER BY COUNT(*) DESC LIMIT 1) AS pic_name
+     FROM t_3s3t_header h
+     LEFT JOIN m_user op ON op.id = h.operator_id
+     LEFT JOIN m_user sv ON sv.id = h.supervisor_id
+     WHERE h.id = ?"
+);
+$signsOf = function (int $hid) use ($sq): string {
+    $sq->execute([$hid]);
+    $s = $sq->fetch() ?: [];
+    $approver = !empty($s['supervisor_at']) ? ($s['sv_name'] ?? null) : ($s['pic_name'] ?? null);
+    return _signoff_cells_html([
+        ['title' => 'Diperiksa oleh', 'role' => $s['op_title'] ?: 'Operator', 'name' => $s['op_name'] ?? null,
+         'at' => !empty($s['op_name']) ? ($s['checker_at'] ?: $s['created_at']) : null],
+        ['title' => 'Disetujui oleh', 'role' => 'Supervisor', 'name' => $approver,
+         'at' => $approver ? ($s['supervisor_at'] ?: $s['created_at']) : null],
+    ]);
+};
+
 $pages = [];
 $total = count($headers);
 foreach ($headers as $h) {
@@ -66,7 +92,7 @@ foreach ($headers as $h) {
         . '</tr></thead><tbody>'
         . ($rows ? $rowsHtml : '<tr><td colspan="10" class="c">Belum ada isian.</td></tr>')
         . '</tbody></table>'
-        . signoff_footer_html($pdo, '3s3t', (int)$h['id']);
+        . $signsOf((int)$h['id']);
     $pages[] = ['period' => $periodLabel, 'pageNo' => count($pages) + 1, 'total' => $total, 'body' => $body];
 }
 
