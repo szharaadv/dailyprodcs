@@ -339,7 +339,7 @@ function export_build_3s3t(PDO $pdo, array $section, int $month, int $year): arr
 {
     // Monthly — item rows with 5 weekly columns + remarks.
     $cols = 9;
-    $hq = $pdo->prepare("SELECT id, line FROM t_3s3t_header WHERE department_id=? AND month=? AND year=? ORDER BY line");
+    $hq = $pdo->prepare("SELECT id, line FROM t_3s3t_header WHERE department_id=? AND month=? AND year=? ORDER BY id");
     $hq->execute([$section['department_id'], $month, $year]);
     $headers = $hq->fetchAll();
     $dq = $pdo->prepare(
@@ -361,7 +361,7 @@ function export_build_3s3t(PDO $pdo, array $section, int $month, int $year): arr
             }
             $body .= '<td class="b">' . _x_e($r['remarks']) . '</td></tr>';
         }
-        $blocks .= _x_banner($cols, 'Checksheet 3S-3T &nbsp;|&nbsp; Line: ' . _x_e($h['line']))
+        $blocks .= _x_banner($cols, 'Checksheet 3S-3T &nbsp;|&nbsp; Department: ' . _x_e($h['line']))
             . _x_head(['No', 'Category', 'Item Pemeriksaan', 'W1', 'W2', 'W3', 'W4', 'W5', 'Remarks'])
             . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">Belum ada isian.</td></tr>')
             . _x_spacer($cols);
