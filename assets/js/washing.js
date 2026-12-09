@@ -12,10 +12,15 @@ function daysInMonth(month, year) {
     return new Date(year, month, 0).getDate();
 }
 
-function peopleOptions(selected) {
+/** Options for one role list; a saved person not in that list is kept (by name) so it never shows as empty. */
+function peopleOptions(list, selected) {
+    const sel = String(selected ?? '');
     let html = '<option value="">-</option>';
-    for (const p of PEOPLE) {
-        html += `<option value="${p.id}" ${String(p.id) === String(selected ?? '') ? 'selected' : ''}>${escapeHtml(p.name)}</option>`;
+    if (sel && !list.some((p) => String(p.id) === sel)) {
+        html += `<option value="${escapeHtml(sel)}" selected>${escapeHtml(USER_NAMES[sel] ?? ('#' + sel))}</option>`;
+    }
+    for (const p of list) {
+        html += `<option value="${p.id}" ${String(p.id) === sel ? 'selected' : ''}>${escapeHtml(p.name)}</option>`;
     }
     return html;
 }
@@ -39,8 +44,8 @@ function renderRows(days, rows, month, year, holidays, unlocked, exempt) {
             <td><input type="text" class="washing-input" data-day="${day}" data-field="temperatur_air" value="${escapeHtml(r.temperatur_air)}" ${dis(r.temperatur_air)}></td>
             <td><input type="text" class="washing-input" data-day="${day}" data-field="penambahan_gildaon" value="${escapeHtml(r.penambahan_gildaon)}" ${dis(r.penambahan_gildaon)}></td>
             <td><input type="text" class="washing-input" data-day="${day}" data-field="total_acid" value="${escapeHtml(r.total_acid)}" ${dis(r.total_acid)}></td>
-            <td><select class="washing-select" data-day="${day}" data-field="checker_id" ${dis(r.checker_id)}>${peopleOptions(r.checker_id)}</select></td>
-            <td><select class="washing-select" data-day="${day}" data-field="control_id" ${dis(r.control_id)}>${peopleOptions(r.control_id)}</select></td>
+            <td><select class="washing-select" data-day="${day}" data-field="checker_id" ${dis(r.checker_id)}>${peopleOptions(CHECKERS, r.checker_id)}</select></td>
+            <td><select class="washing-select" data-day="${day}" data-field="control_id" ${dis(r.control_id)}>${peopleOptions(CONTROLS, r.control_id)}</select></td>
         </tr>`;
     }
     tbody.innerHTML = html;

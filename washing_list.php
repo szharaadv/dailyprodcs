@@ -52,9 +52,13 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$department['id']]);
 $people = $stmt->fetchAll();
-// The per-day Checker/Control grid is filled by operators, so the picker
-// (PEOPLE, below) lists only people whose job title is Operator.
-$operators = users_by_title($people, 'Operator') ?: $people; // fall back to all if no Operator assigned
+// Per-day sign-off: Checker = Foreman, Control = Supervisor (as the column
+// headers say). Each dropdown lists only that job title from this section.
+$foremen     = users_by_title($people, 'Foreman')    ?: $people;
+$supervisors = users_by_title($people, 'Supervisor') ?: $people;
+// Names of everyone, so a value saved earlier by someone outside those lists
+// (e.g. an operator) still shows by name instead of looking empty.
+$userNames = $pdo->query('SELECT id, name FROM m_user')->fetchAll(PDO::FETCH_KEY_PAIR);
 
 // Always open on today's month/year — editing is locked to today anyway,
 // so a stale month/year from a bookmark or browser-back would just be dead
@@ -130,7 +134,9 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
 
 <script>
     const DEPARTMENT_ID = <?= json_encode($department['id']) ?>;
-    const PEOPLE = <?= json_encode(array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $operators)) ?>;
+    const CHECKERS = <?= json_encode(array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $foremen)) ?>;
+    const CONTROLS = <?= json_encode(array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $supervisors)) ?>;
+    const USER_NAMES = <?= json_encode((object)$userNames) ?>;
     const TODAY = <?= json_encode(date('Y-m-d')) ?>;
     // Super Admin gets a ✕ on missed days to mark them "tidak ada pengerjaan".
     const IS_SUPERADMIN = <?= json_encode(is_superadmin()) ?>;
