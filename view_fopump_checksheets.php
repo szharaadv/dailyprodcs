@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/calendar_lib.php';
 require_once __DIR__ . '/includes/edit_requests.php';
+require_once __DIR__ . '/includes/missing_exempt.php';
 require_login();
 $pdo = get_db();
 
@@ -35,6 +36,7 @@ $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July
 $today = date('Y-m-d');
 $capEnd = min($monthEnd, $today);
 $missingDates = [];
+$exemptRows = [];
 
 if ($department_id && $capEnd >= $monthStart) {
     $workingDays = get_working_days($pdo, $monthStart, $capEnd);
@@ -47,6 +49,10 @@ if ($department_id && $capEnd >= $monthStart) {
     $present = array_flip($presentStmt->fetchAll(PDO::FETCH_COLUMN));
 
     $missingDates = array_values(array_filter($workingDays, fn($d) => !isset($present[$d])));
+    // Dates a Super Admin marked "tidak ada pengerjaan".
+    $exemptMap = missing_exempt_map($pdo, 'fopump', (int)$department_id, $monthStart, $capEnd);
+    $missingDates = missing_exempt_filter($missingDates, $exemptMap);
+    $exemptRows = missing_exempt_rows_for($exemptMap, 0, $workingDays);
 }
 
 $backQuery = $_SERVER['QUERY_STRING'] ?? '';
@@ -83,15 +89,17 @@ $export_route = 'fopump_list.php'; $export_dept = $department_id; $export_period
 </form>
 </div>
 
-<?php if ($missingDates): ?>
+<?php if ($missingDates || $exemptRows): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'fopump', (int)$department_id); ?>
 <div class="missing-banner">
-    <div class="missing-banner-title">&#9888; Missing checks this month</div>
+    <div class="missing-banner-title"><?= $missingDates ? '&#9888; Missing checks this month' : 'Tidak ada missing check bulan ini' ?></div>
+    <?php if ($missingDates): ?>
     <div class="missing-banner-row">
         <span class="missing-banner-cond">FO Pump Daily Report</span>
         <span class="missing-banner-dates"><?= format_missing_dates($missingDates) ?></span>
-        <?php if (in_array(date('Y-m-d', strtotime('-1 day')), $missingDates, true)): ?>
-            <a class="missing-banner-fill-btn" href="fopump_list.php?department_id=<?= $department_id ?>&tanggal=<?= date('Y-m-d', strtotime('-1 day')) ?>">Fill yesterday</a>
+        <?php $yest = date('Y-m-d', strtotime('-1 day')); ?>
+        <?php if (in_array($yest, $missingDates, true)): ?>
+            <span class="missing-exempt-chip"><a class="missing-banner-fill-btn" href="fopump_list.php?department_id=<?= $department_id ?>&tanggal=<?= $yest ?>">Fill yesterday</a><?= missing_exempt_button('fopump', (int)$department_id, 0, $yest, 'FO Pump Daily Report') ?></span>
         <?php elseif (in_array(date('Y-m-d'), $missingDates, true)): ?>
             <a class="missing-banner-fill-btn" href="fopump_list.php?department_id=<?= $department_id ?>">Fill today</a>
         <?php endif; ?>
@@ -99,6 +107,7 @@ $export_route = 'fopump_list.php'; $export_dept = $department_id; $export_period
         // Dates older than yesterday need Admin approval (no-backdating rule).
         $oldMissing = array_values(array_filter($missingDates, fn($d) => $d < date('Y-m-d', strtotime('-1 day'))));
         foreach ($oldMissing as $d): ?>
+            <span class="missing-exempt-chip">
             <?php if (!empty($fillUnlockSet['|' . $d])): ?>
                 <a class="missing-banner-fill-btn" href="fopump_list.php?department_id=<?= $department_id ?>&fill_date=<?= htmlspecialchars($d) ?>">Fill <?= htmlspecialchars(date('d/m', strtotime($d))) ?> &check;</a>
             <?php else: ?>
@@ -108,8 +117,14 @@ $export_route = 'fopump_list.php'; $export_dept = $department_id; $export_period
                         data-department-id="<?= $department_id ?>"
                         data-fill-label="<?= htmlspecialchars('FO Pump Daily Report — ' . date('d/m/Y', strtotime($d))) ?>">Request <?= htmlspecialchars(date('d/m', strtotime($d))) ?></button>
             <?php endif; ?>
+            <?= missing_exempt_button('fopump', (int)$department_id, 0, $d, 'FO Pump Daily Report') ?>
+            </span>
         <?php endforeach; ?>
     </div>
+    <?php endif; ?>
+    <?php if ($exemptRows): ?>
+    <div class="missing-banner-row"><span class="missing-banner-cond">FO Pump Daily Report</span><?= missing_exempt_note_html($exemptRows, 'fopump', (int)$department_id) ?></div>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
 

@@ -45,11 +45,13 @@ function standardLabel(item) {
     return `${min} ~ ${max} ${unit}`.trim();
 }
 
-function renderHead(days, month, year, holidays) {
+function renderHead(days, month, year, holidays, missedDays, exempt) {
+    const opts = { scope: 'paint_viscosity', departmentId: DEPARTMENT_ID, refId: 0, label: 'Paint Viscosity' };
     let html = FIXED_HEAD_HTML;
     for (let d = 1; d <= days; d++) {
         const { cls, title } = getDayInfo(d, month, year, holidays, null);
-        html += `<th class="${cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${d}</th>`;
+        const x = exemptDayDecor(d, month, year, exempt, missedDays.has(d), opts);
+        html += `<th class="${x.cls ?? cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${d}${x.html}</th>`;
     }
     tableHeadRow.innerHTML = html;
 }
@@ -102,8 +104,19 @@ async function loadMonth() {
     const unlocked = !!data.unlocked;
 
     const days = daysInMonth(Number(month), Number(year));
-    renderHead(days, Number(month), Number(year), holidays);
-    renderRows(currentItems, data.details || {}, days, Number(month), Number(year), holidays, unlocked);
+    const m = Number(month), y = Number(year);
+    const details = data.details || {};
+    // Exempted ("tidak ada pengerjaan") days act as off days on this grid.
+    const exempt = data.exempt || {};
+    const dayHolidays = withExemptDays(holidays, exempt);
+    // Missed = a past working day with any item still empty (as highlighted).
+    const missedDays = new Set();
+    for (let d = 1; d <= days; d++) {
+        if (isPastWorkday(d, m, y, dayHolidays, TODAY)
+            && currentItems.some((it) => (details[`${it.id}_${d}`] ?? '') === '')) missedDays.add(d);
+    }
+    renderHead(days, m, y, dayHolidays, missedDays, exempt);
+    renderRows(currentItems, details, days, m, y, dayHolidays, unlocked);
 
     const header = data.header;
     foremanSelect.value = header?.foreman_id ?? '';
@@ -166,6 +179,7 @@ tbody.addEventListener('change', (e) => {
 monthSelect.addEventListener('change', loadMonth);
 yearSelect.addEventListener('change', loadMonth);
 wireMonthNav('btn-prev-month', 'btn-next-month', monthSelect, yearSelect);
+onExemptChanged(loadMonth);
 
 foremanSelect.addEventListener('change', () => saveHeaderField('foreman_id', foremanSelect.value));
 supervisorSelect.addEventListener('change', () => saveHeaderField('supervisor_id', supervisorSelect.value));

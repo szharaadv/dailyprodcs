@@ -20,7 +20,8 @@ function peopleOptions(selected) {
     return html;
 }
 
-function renderRows(days, rows, month, year, holidays, unlocked) {
+function renderRows(days, rows, month, year, holidays, unlocked, exempt) {
+    const opts = { scope: 'washing', departmentId: DEPARTMENT_ID, refId: 0, label: 'Washing Machine' };
     let html = '';
     for (let day = 1; day <= days; day++) {
         const r = rows[day] || {};
@@ -29,10 +30,11 @@ function renderRows(days, rows, month, year, holidays, unlocked) {
         const dis = (val) => w(val) ? '' : 'disabled';
         const dayEmpty = !r.ganti_air && !r.temperatur_air && !r.penambahan_gildaon
             && !r.total_acid && !r.checker_id && !r.control_id;
-        const rowCls = (holidayBlocked ? 'washing-row-blocked ' : '')
-            + cellStateClass(day, month, year, holidays, TODAY, dayEmpty);
+        const stateCls = cellStateClass(day, month, year, holidays, TODAY, dayEmpty);
+        const rowCls = (holidayBlocked ? 'washing-row-blocked ' : '') + stateCls;
+        const x = exemptDayDecor(day, month, year, exempt, stateCls === 'cal-missed', opts);
         html += `<tr class="${rowCls}">
-            <td class="washing-date-col ${cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${day}</td>
+            <td class="washing-date-col ${x.cls ?? cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${day}${x.html}</td>
             <td><input type="text" class="washing-input" data-day="${day}" data-field="ganti_air" value="${escapeHtml(r.ganti_air)}" ${dis(r.ganti_air)}></td>
             <td><input type="text" class="washing-input" data-day="${day}" data-field="temperatur_air" value="${escapeHtml(r.temperatur_air)}" ${dis(r.temperatur_air)}></td>
             <td><input type="text" class="washing-input" data-day="${day}" data-field="penambahan_gildaon" value="${escapeHtml(r.penambahan_gildaon)}" ${dis(r.penambahan_gildaon)}></td>
@@ -57,7 +59,9 @@ async function loadMonth() {
     const unlocked = !!data.unlocked;
 
     const days = daysInMonth(Number(month), Number(year));
-    renderRows(days, data.rows || {}, Number(month), Number(year), holidays || {}, unlocked);
+    // Exempted ("tidak ada pengerjaan") days act as off days on this grid.
+    const exempt = data.exempt || {};
+    renderRows(days, data.rows || {}, Number(month), Number(year), withExemptDays(holidays, exempt), unlocked, exempt);
 
     const banner = document.getElementById('unlock-banner');
     if (banner) banner.style.display = unlocked ? '' : 'none';
@@ -86,5 +90,6 @@ tbody.addEventListener('change', (e) => {
 monthSelect.addEventListener('change', loadMonth);
 yearSelect.addEventListener('change', loadMonth);
 wireMonthNav('btn-prev-month', 'btn-next-month', monthSelect, yearSelect);
+onExemptChanged(loadMonth);
 
 loadMonth();

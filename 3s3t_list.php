@@ -177,6 +177,6 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
     const CURRENT_YEAR = <?= json_encode((int) date('Y')) ?>;
     const CURRENT_WEEK = <?= json_encode((int) ceil(((int) date('j')) / 7)) ?>;
 </script>
-<script src="assets/js/calendar-day.js"></script>
+<script src="assets/js/calendar-day.js?v=<?= @filemtime(__DIR__ . '/assets/js/calendar-day.js') ?: 1 ?>"></script>
 <script src="assets/js/3s3t.js?v=<?= @filemtime(__DIR__ . '/assets/js/3s3t.js') ?: 1 ?>"></script>
 <?php require __DIR__ . '/includes/app_bottom.php'; ?>

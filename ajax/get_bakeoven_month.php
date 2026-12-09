@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/edit_requests.php';
+require_once __DIR__ . '/../includes/missing_exempt.php';
 header('Content-Type: application/json');
 
 $pdo = get_db();
@@ -47,4 +48,9 @@ if ($header) {
 
 $unlocked = $header && has_active_unlock($pdo, 'bakeoven', $header['id']);
 
-echo json_encode(['times' => $times, 'header' => $header, 'details' => $details, 'paraf' => $paraf, 'unlocked' => $unlocked]);
+// Days a Super Admin marked "tidak ada pengerjaan" for this oven: Y-m-d => reason.
+$deptStmt = $pdo->prepare('SELECT department_id FROM m_bakeoven WHERE id = ?');
+$deptStmt->execute([$bakeoven_id]);
+$exempt = missing_exempt_day_map($pdo, 'bakeoven', (int)$deptStmt->fetchColumn(), $month, $year, $bakeoven_id);
+
+echo json_encode(['times' => $times, 'header' => $header, 'details' => $details, 'paraf' => $paraf, 'unlocked' => $unlocked, 'exempt' => $exempt]);

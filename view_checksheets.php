@@ -3,6 +3,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/calendar_lib.php';
 require_once __DIR__ . '/includes/edit_requests.php';
+require_once __DIR__ . '/includes/missing_exempt.php';
 require_login();
 $pdo = get_db();
 
@@ -107,10 +108,15 @@ if ($selected_department_id && $capEnd >= $monthStart) {
     $present = [];
     foreach ($presentStmt->fetchAll() as $p) { $present[$p['condition_id']][$p['d']] = true; }
 
+    // Dates a Super Admin marked "tidak ada pengerjaan" for that condition.
+    $exemptMap = missing_exempt_map($pdo, 'painting', $selected_department_id, $monthStart, $capEnd);
+
     foreach ($conditions as $c) {
         if ($selected_condition_id && $selected_condition_id != $c['id']) continue;
         $missing = array_values(array_filter($workingDays, fn($d) => empty($present[$c['id']][$d])));
-        if ($missing) $missingByCondition[] = ['id' => $c['id'], 'name' => $c['name'], 'dates' => $missing];
+        $missing = missing_exempt_filter($missing, $exemptMap, (int)$c['id']);
+        $exempt = missing_exempt_rows_for($exemptMap, (int)$c['id'], $workingDays);
+        if ($missing || $exempt) $missingByCondition[] = ['id' => $c['id'], 'name' => $c['name'], 'dates' => $missing, 'exempt' => $exempt];
     }
 }
 
@@ -161,16 +167,19 @@ require __DIR__ . '/includes/app_top.php';
 <?php $export_route = 'painting_list.php'; $export_dept = $selected_department_id; $export_period_from_filter = 'both'; $export_hide_daily = true; require __DIR__ . '/includes/export_button.php'; ?>
 </div>
 
+<?php $hasMissing = (bool) array_filter($missingByCondition, fn($mc) => $mc['dates']); ?>
 <?php if ($missingByCondition): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'painting', $selected_department_id); ?>
 <div class="missing-banner">
-    <div class="missing-banner-title">&#9888; Missing checks this month</div>
+    <div class="missing-banner-title"><?= $hasMissing ? '&#9888; Missing checks this month' : 'Tidak ada missing check bulan ini' ?></div>
     <?php foreach ($missingByCondition as $mc): ?>
+        <?php if ($mc['dates']): ?>
         <div class="missing-banner-row">
             <span class="missing-banner-cond"><?= htmlspecialchars($mc['name']) ?></span>
             <span class="missing-banner-dates"><?= format_missing_dates($mc['dates']) ?></span>
-            <?php if (in_array(date('Y-m-d', strtotime('-1 day')), $mc['dates'], true)): ?>
-                <a class="missing-banner-fill-btn" href="painting_list.php?department_id=<?= $selected_department_id ?>&condition_id=<?= $mc['id'] ?>&tanggal=<?= date('Y-m-d', strtotime('-1 day')) ?>">Fill yesterday</a>
+            <?php $yest = date('Y-m-d', strtotime('-1 day')); ?>
+            <?php if (in_array($yest, $mc['dates'], true)): ?>
+                <span class="missing-exempt-chip"><a class="missing-banner-fill-btn" href="painting_list.php?department_id=<?= $selected_department_id ?>&condition_id=<?= $mc['id'] ?>&tanggal=<?= $yest ?>">Fill yesterday</a><?= missing_exempt_button('painting', $selected_department_id, (int)$mc['id'], $yest, $mc['name']) ?></span>
             <?php elseif (in_array(date('Y-m-d'), $mc['dates'], true)): ?>
                 <a class="missing-banner-fill-btn" href="painting_list.php?department_id=<?= $selected_department_id ?>&condition_id=<?= $mc['id'] ?>">Fill today</a>
             <?php endif; ?>
@@ -179,6 +188,7 @@ require __DIR__ . '/includes/app_top.php';
             // rule). Each gets a "Request" button → Admin-approval flow.
             $oldMissing = array_values(array_filter($mc['dates'], fn($d) => $d < date('Y-m-d', strtotime('-1 day'))));
             foreach ($oldMissing as $d): ?>
+                <span class="missing-exempt-chip">
                 <?php if (!empty($fillUnlockSet[$mc['id'] . '|' . $d])): ?>
                     <a class="missing-banner-fill-btn" href="painting_list.php?department_id=<?= $selected_department_id ?>&condition_id=<?= $mc['id'] ?>&fill_date=<?= htmlspecialchars($d) ?>">Fill <?= htmlspecialchars(date('d/m', strtotime($d))) ?> &check;</a>
                 <?php else: ?>
@@ -189,8 +199,17 @@ require __DIR__ . '/includes/app_top.php';
                             data-condition-id="<?= $mc['id'] ?>"
                             data-fill-label="<?= htmlspecialchars($mc['name'] . ' — ' . date('d/m/Y', strtotime($d))) ?>">Request <?= htmlspecialchars(date('d/m', strtotime($d))) ?></button>
                 <?php endif; ?>
+                <?= missing_exempt_button('painting', $selected_department_id, (int)$mc['id'], $d, $mc['name']) ?>
+                </span>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
+        <?php if ($mc['exempt']): ?>
+        <div class="missing-banner-row">
+            <span class="missing-banner-cond"><?= $mc['dates'] ? '' : htmlspecialchars($mc['name']) ?></span>
+            <?= missing_exempt_note_html($mc['exempt'], 'painting', $selected_department_id) ?>
+        </div>
+        <?php endif; ?>
     <?php endforeach; ?>
 </div>
 <?php endif; ?>

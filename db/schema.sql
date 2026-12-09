@@ -965,4 +965,19 @@ CREATE TABLE IF NOT EXISTS `t_edit_request` (
   CONSTRAINT `fk_editrequest_user` FOREIGN KEY (`requested_by`) REFERENCES `m_user` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- "Tidak ada pengerjaan" exemptions for missed dates (see db/migrations/2026_12_missing_exempt.sql).
+CREATE TABLE IF NOT EXISTS `t_missing_exempt` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `scope` varchar(30) NOT NULL,
+  `department_id` int(11) NOT NULL,
+  `ref_id` int(11) NOT NULL DEFAULT 0,
+  `tanggal` date NOT NULL,
+  `reason` varchar(255) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_missing_exempt` (`scope`, `department_id`, `ref_id`, `tanggal`),
+  KEY `idx_missing_exempt_lookup` (`scope`, `department_id`, `tanggal`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 SET FOREIGN_KEY_CHECKS = 1;

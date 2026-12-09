@@ -23,18 +23,23 @@ function renderHead(items) {
     tableHead.innerHTML = '<th>Day</th>' + items.map((it) => `<th>${escapeHtml(it.checking_item)}</th>`).join('');
 }
 
-function renderRows(items, details, month, year, holidays, unlocked) {
+function renderRows(items, details, month, year, holidays, unlocked, exempt) {
     const total = daysInMonth(month, year);
     if (!items.length) {
         tbody.innerHTML = '<tr><td class="empty">No checking items set up for this jig yet.</td></tr>';
         return;
     }
+    const opts = {
+        scope: 'jig', departmentId: DEPARTMENT_ID, refId: jigSelect.value,
+        label: jigSelect.options[jigSelect.selectedIndex]?.text || 'Jig',
+    };
     let html = '';
     for (let day = 1; day <= total; day++) {
         const { cls, title, blocked: holidayBlocked } = getDayInfo(day, month, year, holidays, null);
         const dayEmpty = items.every((item) => (details[`${item.id}_${day}`] ?? '') === '');
         const rowCls = cellStateClass(day, month, year, holidays, TODAY, dayEmpty);
-        html += `<tr class="${rowCls}"><td class="jig-day ${cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${day}</td>`;
+        const x = exemptDayDecor(day, month, year, exempt, rowCls === 'cal-missed', opts);
+        html += `<tr class="${rowCls}"><td class="jig-day ${x.cls ?? cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${day}${x.html}</td>`;
         for (const item of items) {
             const value = details[`${item.id}_${day}`] ?? '';
             const writable = !holidayBlocked && isCellWritable(value === '', day, month, year, TODAY, unlocked);
@@ -72,7 +77,9 @@ async function loadMonth() {
     const unlocked = !!data.unlocked;
 
     renderHead(currentItems);
-    renderRows(currentItems, data.details || {}, Number(month), Number(year), holidays, unlocked);
+    // Exempted ("tidak ada pengerjaan") days act as off days on this grid.
+    const exempt = data.exempt || {};
+    renderRows(currentItems, data.details || {}, Number(month), Number(year), withExemptDays(holidays, exempt), unlocked, exempt);
 
     const header = data.header;
     supervisorSelect.value = header?.supervisor_id ?? '';
@@ -142,6 +149,7 @@ jigSelect.addEventListener('change', loadMonth);
 monthSelect.addEventListener('change', loadMonth);
 yearSelect.addEventListener('change', loadMonth);
 wireMonthNav('btn-prev-month', 'btn-next-month', monthSelect, yearSelect);
+onExemptChanged(loadMonth);
 
 supervisorSelect.addEventListener('change', () => saveHeaderField('supervisor_id', supervisorSelect.value));
 foremanSelect.addEventListener('change', () => saveHeaderField('foreman_id', foremanSelect.value));

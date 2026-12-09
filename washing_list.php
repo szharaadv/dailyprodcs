@@ -132,7 +132,9 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
     const DEPARTMENT_ID = <?= json_encode($department['id']) ?>;
     const PEOPLE = <?= json_encode(array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $operators)) ?>;
     const TODAY = <?= json_encode(date('Y-m-d')) ?>;
+    // Super Admin gets a ✕ on missed days to mark them "tidak ada pengerjaan".
+    const IS_SUPERADMIN = <?= json_encode(is_superadmin()) ?>;
 </script>
-<script src="assets/js/calendar-day.js"></script>
+<script src="assets/js/calendar-day.js?v=<?= @filemtime(__DIR__ . '/assets/js/calendar-day.js') ?: 1 ?>"></script>
 <script src="assets/js/washing.js?v=<?= @filemtime(__DIR__ . '/assets/js/washing.js') ?: 1 ?>"></script>
 <?php require __DIR__ . '/includes/app_bottom.php'; ?>

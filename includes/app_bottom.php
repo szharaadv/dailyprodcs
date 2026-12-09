@@ -57,6 +57,9 @@
     const LOGGED_IN_USER_ID = <?= json_encode($me['id'] ?? null) ?>;
 </script>
 <script src="<?= $base_url ?>assets/js/request-edit.js"></script>
+<?php if (is_superadmin()): ?>
+<script src="<?= $base_url ?>assets/js/missing-exempt.js?v=<?= @filemtime(__DIR__ . '/../assets/js/missing-exempt.js') ?: 1 ?>" data-base="<?= htmlspecialchars($base_url) ?>"></script>
+<?php endif; ?>
 <script src="<?= $base_url ?>assets/js/time-24h.js?v=<?= @filemtime(__DIR__ . '/../assets/js/time-24h.js') ?: 1 ?>"></script>
 <script src="<?= $base_url ?>assets/js/notifications.js?v=<?= @filemtime(__DIR__ . '/../assets/js/notifications.js') ?: 1 ?>"></script>
 </body>

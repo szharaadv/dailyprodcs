@@ -185,7 +185,9 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
     // has no personal account to stamp the Paraf with.
     const PEOPLE = <?= json_encode(array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $people)) ?>;
     const TODAY = <?= json_encode(date('Y-m-d')) ?>;
+    // Super Admin gets a ✕ on missed days to mark them "tidak ada pengerjaan".
+    const IS_SUPERADMIN = <?= json_encode(is_superadmin()) ?>;
 </script>
-<script src="assets/js/calendar-day.js"></script>
+<script src="assets/js/calendar-day.js?v=<?= @filemtime(__DIR__ . '/assets/js/calendar-day.js') ?: 1 ?>"></script>
 <script src="assets/js/bakeoven.js?v=<?= @filemtime(__DIR__ . '/assets/js/bakeoven.js') ?: 1 ?>"></script>
 <?php require __DIR__ . '/includes/app_bottom.php'; ?>

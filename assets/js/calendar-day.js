@@ -71,6 +71,55 @@ async function fetchHolidays(year) {
     }
 }
 
+/* ---- "Tidak ada pengerjaan" (Super Admin) on the monthly day grids ----------
+ * Days in `exempt` (Y-m-d => reason, from the grid's get_*_month.php) behave
+ * like an off day on that one grid only: no input, never flagged missed. A
+ * Super Admin gets a ✕ on a missed day to add one and a ↺ to undo it; the
+ * click itself is handled by assets/js/missing-exempt.js, which then fires
+ * 'missing-exempt:changed' (the grid reloads its month on that). */
+
+/** The holidays map with this grid's exempted days merged in as off days. */
+function withExemptDays(holidays, exempt) {
+    const out = { ...(holidays || {}) };
+    for (const [ds, reason] of Object.entries(exempt || {})) {
+        out[ds] = { is_workday: 0, label: `Tidak ada pengerjaan — ${reason}`, exempt: true };
+    }
+    return out;
+}
+
+/** A past working day (before todayStr) on this grid — candidate for "missed". */
+function isPastWorkday(day, month, year, holidays, todayStr) {
+    const ds = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return !!todayStr && ds < todayStr && !getDayInfo(day, month, year, holidays, null).blocked;
+}
+
+/**
+ * Day label decoration: { cls, html } for a day header/cell. `cls` replaces the
+ * calendar class when the day is exempted; `html` is the ✕ / ↺ button (Super
+ * Admin only). `opts` = { scope, departmentId, refId, label }.
+ */
+function exemptDayDecor(day, month, year, exempt, isMissed, opts) {
+    const ds = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isExempt = exempt && exempt[ds] !== undefined;
+    const sa = typeof IS_SUPERADMIN !== 'undefined' && IS_SUPERADMIN;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const btn = (cls, title, label) => `<button type="button" class="grid-day-x ${cls}" data-scope="${esc(opts.scope)}"`
+        + ` data-department-id="${esc(opts.departmentId)}" data-ref-id="${esc(opts.refId ?? 0)}"`
+        + ` data-date="${ds}" data-label="${esc(opts.label || '')}" title="${esc(title)}">${label}</button>`;
+    if (isExempt) {
+        return { cls: 'cal-day-exempt', html: sa ? btn('undo js-exempt-remove', 'Batalkan — hitung lagi sebagai missing', '&#8635;') : '' };
+    }
+    if (sa && isMissed) {
+        return { cls: null, html: btn('js-exempt-add', 'Tandai tidak ada pengerjaan (tidak dihitung missed)', '&times;') };
+    }
+    return { cls: null, html: '' };
+}
+
+/** Re-run `reload` after a ✕ / ↺ instead of reloading the whole page. */
+function onExemptChanged(reload) {
+    document.addEventListener('missing-exempt:changed', (e) => { e.preventDefault(); reload(); });
+}
+
 /**
  * Steps a Month/Year select pair by `delta` months (wrapping the year as
  * needed) and fires 'change' on the month select so the page's existing

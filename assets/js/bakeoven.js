@@ -32,11 +32,21 @@ function verdictClass(value, min, max) {
     return (v < min || v > max) ? 'temp-ng' : 'temp-ok';
 }
 
-function renderHead(days, month, year, holidays) {
+/**
+ * Day headers. Super Admin also gets a small ✕ under a missed day (past working
+ * day not fully filled) to mark it "tidak ada pengerjaan", and an undo ↺ under
+ * an already-exempted day (handled by assets/js/missing-exempt.js).
+ */
+function renderHead(days, month, year, holidays, missedDays, exempt) {
+    const opts = {
+        scope: 'bakeoven', departmentId: DEPARTMENT_ID, refId: ovenSelect.value,
+        label: ovenSelect.options[ovenSelect.selectedIndex]?.text || 'Bake Oven',
+    };
     let html = '<th class="bo-corner-cell"><span class="bo-corner-text">Waktu<br>Pengecekan</span></th>';
     for (let d = 1; d <= days; d++) {
         const { cls, title } = getDayInfo(d, month, year, holidays, null);
-        html += `<th class="${cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${d}</th>`;
+        const x = exemptDayDecor(d, month, year, exempt, missedDays.has(d), opts);
+        html += `<th class="${x.cls ?? cls}" ${title ? `title="${escapeHtml(title)}"` : ''}>${d}${x.html}</th>`;
     }
     tableHead.innerHTML = html;
 }
@@ -127,8 +137,25 @@ async function loadMonth() {
     const unlocked = !!data.unlocked;
 
     const days = daysInMonth(Number(month), Number(year));
-    renderHead(days, Number(month), Number(year), holidays);
-    renderRows(currentTimes, data.details || {}, data.paraf || {}, days, min, max, Number(month), Number(year), holidays, unlocked);
+    const m = Number(month), y = Number(year);
+    const details = data.details || {};
+    const paraf = data.paraf || {};
+
+    // Days a Super Admin marked "tidak ada pengerjaan" for this oven behave like
+    // an off day on this grid only: no input, not flagged as missed.
+    const exempt = data.exempt || {};
+    const dayHolidays = withExemptDays(holidays, exempt);
+
+    // Missed = a past working day with an empty cell or no paraf.
+    const missedDays = new Set();
+    for (let d = 1; d <= days; d++) {
+        if (!isPastWorkday(d, m, y, dayHolidays, TODAY)) continue;
+        const emptyCell = currentTimes.some((t) => (details[`${t.id}_${d}`] ?? '') === '');
+        if (emptyCell || !(paraf[d] && paraf[d].id)) missedDays.add(d);
+    }
+
+    renderHead(days, m, y, dayHolidays, missedDays, exempt);
+    renderRows(currentTimes, details, paraf, days, min, max, m, y, dayHolidays, unlocked);
 
     const header = data.header;
     foremanSelect.value = header?.foreman_id ?? '';
@@ -236,6 +263,9 @@ ovenSelect.addEventListener('change', loadMonth);
 monthSelect.addEventListener('change', loadMonth);
 yearSelect.addEventListener('change', loadMonth);
 wireMonthNav('btn-prev-month', 'btn-next-month', monthSelect, yearSelect);
+
+// After a ✕ / ↺ (assets/js/missing-exempt.js) just re-load this month.
+onExemptChanged(loadMonth);
 
 foremanSelect.addEventListener('change', () => saveHeaderField('foreman_id', foremanSelect.value));
 supervisorSelect.addEventListener('change', () => saveHeaderField('supervisor_id', supervisorSelect.value));
