@@ -7,17 +7,15 @@ $pdo = get_db();
 
 $edit_id = (int)($_GET['edit_id'] ?? 0);
 $editing_unlocked = false;
-$editing_line = null;
 $editing_month = null;
 $editing_year = null;
 if ($edit_id && has_active_unlock($pdo, '3s3t', $edit_id)) {
-    $stmt = $pdo->prepare('SELECT department_id, line, month, year FROM t_3s3t_header WHERE id = ?');
+    $stmt = $pdo->prepare('SELECT department_id, month, year FROM t_3s3t_header WHERE id = ?');
     $stmt->execute([$edit_id]);
     $editRow = $stmt->fetch();
     if ($editRow) {
         $_SESSION['department_id'] = (int)$editRow['department_id'];
         $editing_unlocked = true;
-        $editing_line = $editRow['line'];
         $editing_month = (int)$editRow['month'];
         $editing_year = (int)$editRow['year'];
     }
@@ -60,7 +58,6 @@ $people = $stmt->fetchAll();
 // JS constant still need it.
 $operators = users_by_title($people, 'Operator') ?: $people; // fall back to all if no Operator assigned
 
-$selected_line = $editing_unlocked ? $editing_line : trim((string)($_GET['line'] ?? ''));
 // Always open on today's month/year — editing is locked to the current
 // week anyway, so a stale month/year from a bookmark or browser-back would
 // just be dead weight. Prev/Next still lets you browse other months once
@@ -85,10 +82,6 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
 <div class="checksheet-card">
     <div class="alert alert-ok" id="unlock-banner" style="display:none;">Editing a past record. Every week this month is unlocked for editing while it stays active.</div>
     <div class="form-grid-top">
-        <div class="field-block">
-            <label>Line</label>
-            <input type="text" id="f_line" placeholder="e.g. Line 1" value="<?= htmlspecialchars($selected_line) ?>">
-        </div>
         <div class="field-block">
             <label>Month</label>
             <select id="f_month">
@@ -141,7 +134,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
                 </tr>
             </thead>
             <tbody id="threes3t-tbody">
-                <tr><td colspan="11" class="empty">Type a Line name above to load the checksheet.</td></tr>
+                <tr><td colspan="11" class="empty">Loading data...</td></tr>
             </tbody>
         </table>
     </div>

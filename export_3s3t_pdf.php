@@ -1,7 +1,7 @@
 <?php
 /**
  * Checksheet 3S-3T — print-to-PDF (monthly only; it is a weekly audit, so there
- * is no daily view). One page per line, grid = items (down) x weeks 1-5 (across).
+ * is no daily view). One page per department (no per-line split), grid = items (down) x weeks 1-5 (across).
  * Data mirrors includes/export_builders.php::export_build_3s3t.
  */
 require_once __DIR__ . '/config/db.php';
@@ -32,7 +32,7 @@ $periodLabel = 'Month : ' . $monthNames[$month] . ' ' . $year;
 $e = 'pdf_e';
 $hq = $pdo->prepare("SELECT h.id, h.line, op.name AS operator
                      FROM t_3s3t_header h LEFT JOIN m_user op ON op.id=h.operator_id
-                     WHERE h.department_id=? AND h.month=? AND h.year=? ORDER BY h.line");
+                     WHERE h.department_id=? AND h.month=? AND h.year=? ORDER BY h.id");
 $hq->execute([$department_id, $month, $year]);
 $headers = $hq->fetchAll();
 
@@ -58,7 +58,7 @@ foreach ($headers as $h) {
         }
         $rowsHtml .= '<td>' . $e($r['remarks']) . '</td></tr>';
     }
-    $body = '<div class="banner">Checksheet 3S-3T &nbsp;|&nbsp; Line: ' . $e($h['line']) . ' &nbsp;|&nbsp; Operator: ' . $e($h['operator'] ?? '-') . '</div>'
+    $body = '<div class="banner">Checksheet 3S-3T &nbsp;|&nbsp; Department: ' . $e($h['line']) . ' &nbsp;|&nbsp; Operator: ' . $e($h['operator'] ?? '-') . '</div>'
         . '<table class="data"><thead><tr>'
         . '<th style="width:28px;">No</th><th style="width:90px;">Category</th><th>Item Pemeriksaan</th><th style="width:120px;">Standar/Kriteria</th>'
         . '<th style="width:34px;">M1</th><th style="width:34px;">M2</th><th style="width:34px;">M3</th><th style="width:34px;">M4</th><th style="width:34px;">M5</th>'
@@ -76,7 +76,7 @@ pdf_render([
     'meta'         => pdf_doc_meta($section, strtoupper(trim($section['name']))),
     'logo'         => pdf_logo_data_uri(),
     'backHref'     => 'view_checksheets.php',
-    'toolbarLabel' => $periodLabel . ' (' . $total . ' line)',
+    'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
     'emptyText'    => 'Tidak ada data 3S-3T untuk ' . $periodLabel . '.',
     'pages'        => $pages,

@@ -8,21 +8,24 @@ $pdo = get_db();
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 
 $department_id = (int)($input['department_id'] ?? 0);
-$line = trim((string)($input['line'] ?? ''));
 $month = (int)($input['month'] ?? 0);
 $year = (int)($input['year'] ?? 0);
 
-if (!$department_id || $line === '' || !$month || !$year || $month < 1 || $month > 12) {
+if (!$department_id || !$month || !$year || $month < 1 || $month > 12) {
     http_response_code(400);
-    echo json_encode(['error' => 'department_id, line, month and year are required.']);
+    echo json_encode(['error' => 'department_id, month and year are required.']);
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT id FROM t_3s3t_header WHERE department_id = ? AND line = ? AND month = ? AND year = ?');
-$stmt->execute([$department_id, $line, $month, $year]);
+// One 3S-3T sheet per department per month; the line column just holds the department name.
+$stmt = $pdo->prepare('SELECT id FROM t_3s3t_header WHERE department_id = ? AND month = ? AND year = ? ORDER BY id LIMIT 1');
+$stmt->execute([$department_id, $month, $year]);
 $header_id = $stmt->fetchColumn();
 
 if (!$header_id) {
+    $dn = $pdo->prepare('SELECT name FROM m_department WHERE id = ?');
+    $dn->execute([$department_id]);
+    $line = (string)($dn->fetchColumn() ?: 'Department ' . $department_id);
     $ins = $pdo->prepare('INSERT INTO t_3s3t_header (department_id, line, month, year) VALUES (?, ?, ?, ?)');
     $ins->execute([$department_id, $line, $month, $year]);
     $header_id = (int)$pdo->lastInsertId();

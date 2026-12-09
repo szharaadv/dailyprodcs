@@ -1,4 +1,3 @@
-const lineInput = document.getElementById('f_line');
 const monthSelect = document.getElementById('f_month');
 const yearSelect = document.getElementById('f_year');
 const operatorSelect = document.getElementById('f_operator');
@@ -98,10 +97,9 @@ function renderRows(items, details) {
 }
 
 async function loadMonth() {
-    const line = lineInput.value.trim();
     tbody.innerHTML = '<tr><td colspan="11" class="empty">Loading data...</td></tr>';
 
-    const res = await fetch(`ajax/get_3s3t_month.php?department_id=${DEPARTMENT_ID}&line=${encodeURIComponent(line)}&month=${monthSelect.value}&year=${yearSelect.value}`);
+    const res = await fetch(`ajax/get_3s3t_month.php?department_id=${DEPARTMENT_ID}&month=${monthSelect.value}&year=${yearSelect.value}`);
     const data = await res.json();
     currentUnlocked = !!data.unlocked;
 
@@ -116,17 +114,11 @@ async function loadMonth() {
 }
 
 async function saveCell(itemId, field, value) {
-    if (!lineInput.value.trim()) {
-        alert('Type a Line name first so this checksheet can be saved.');
-        loadMonth();
-        return;
-    }
     await fetch('ajax/save_3s3t.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             department_id: DEPARTMENT_ID,
-            line: lineInput.value.trim(),
             month: monthSelect.value,
             year: yearSelect.value,
             item_id: itemId,
@@ -137,16 +129,11 @@ async function saveCell(itemId, field, value) {
 }
 
 async function saveHeaderField(field, value) {
-    if (!lineInput.value.trim()) {
-        alert('Type a Line name first so this checksheet can be saved.');
-        return;
-    }
     await fetch('ajax/save_3s3t.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             department_id: DEPARTMENT_ID,
-            line: lineInput.value.trim(),
             month: monthSelect.value,
             year: yearSelect.value,
             field,
@@ -208,8 +195,7 @@ async function openRemarksModal(itemId, itemLabel) {
     remarksTextarea.focus();
 
     remarksHistoryList.innerHTML = 'Loading...';
-    const line = lineInput.value.trim();
-    const res = await fetch(`ajax/get_3s3t_remarks_history.php?department_id=${DEPARTMENT_ID}&line=${encodeURIComponent(line)}&item_id=${itemId}`);
+    const res = await fetch(`ajax/get_3s3t_remarks_history.php?department_id=${DEPARTMENT_ID}&item_id=${itemId}`);
     const data = await res.json();
     const history = data.history || [];
     const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -239,7 +225,6 @@ document.getElementById('t3-remarks-save').addEventListener('click', async () =>
     closeRemarksModal();
 });
 
-lineInput.addEventListener('change', loadMonth);
 monthSelect.addEventListener('change', loadMonth);
 yearSelect.addEventListener('change', loadMonth);
 wireMonthNav('btn-prev-month', 'btn-next-month', monthSelect, yearSelect);

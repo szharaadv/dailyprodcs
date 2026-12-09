@@ -27,20 +27,16 @@ if (is_admin() && ($_GET['action'] ?? '') === 'delete' && isset($_GET['id'])) {
     $pdo->prepare('DELETE FROM t_3s3t_detail WHERE header_id = ?')->execute([$delId]);
     $pdo->prepare('DELETE FROM t_3s3t_header WHERE id = ?')->execute([$delId]);
     $pdo->commit();
-    $q = http_build_query(array_filter(['year' => $_GET['year'] ?? '', 'line' => $_GET['line'] ?? '', 'deleted' => 1]));
+    $q = http_build_query(array_filter(['year' => $_GET['year'] ?? '', 'deleted' => 1]));
     header('Location: view_3s3t_checksheets.php?' . $q);
     exit;
 }
 
 $year = (int)($_GET['year'] ?? date('Y'));
-$selected_line = trim((string)($_GET['line'] ?? ''));
 
+// One 3S-3T sheet per department per month (no per-line split).
 $where = ['h.department_id = ?', 'h.year = ?'];
 $params = [$department_id, $year];
-if ($selected_line !== '') {
-    $where[] = 'h.line = ?';
-    $params[] = $selected_line;
-}
 
 $stmt = $pdo->prepare(
     "SELECT h.*, op.name AS operator_name,
@@ -54,14 +50,10 @@ $stmt = $pdo->prepare(
      FROM t_3s3t_header h
      LEFT JOIN m_user op ON op.id = h.operator_id
      WHERE " . implode(' AND ', $where) . '
-     ORDER BY h.line, h.month'
+     ORDER BY h.month'
 );
 $stmt->execute($params);
 $results = $stmt->fetchAll();
-
-$linesStmt = $pdo->prepare('SELECT DISTINCT line FROM t_3s3t_header WHERE department_id = ? ORDER BY line');
-$linesStmt->execute([$department_id]);
-$lines = $linesStmt->fetchAll(PDO::FETCH_COLUMN);
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -79,15 +71,6 @@ $export_route = '3s3t_list.php'; $export_dept = $department_id; $export_period_f
 
 <form method="get" class="admin-form filter-bar">
     <div class="form-grid">
-        <div class="form-row">
-            <label>Line</label>
-            <select name="line">
-                <option value="">All Lines</option>
-                <?php foreach ($lines as $l): ?>
-                    <option value="<?= htmlspecialchars($l) ?>" <?= $l === $selected_line ? 'selected' : '' ?>><?= htmlspecialchars($l) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
         <div class="form-row">
             <label>Year</label>
             <select name="year">
@@ -108,7 +91,7 @@ $export_route = '3s3t_list.php'; $export_dept = $department_id; $export_period_f
             <div class="cs-card-month"><?= (int)$row['year'] ?></div>
         </div>
         <div class="cs-card-body">
-            <div class="cs-card-title"><?= htmlspecialchars($row['line']) ?></div>
+            <div class="cs-card-title">Checksheet 3S-3T &middot; <?= htmlspecialchars($row['line']) ?></div>
             <div class="cs-card-meta">
                 <?= (int)$row['filled_items'] ?> of <?= (int)$row['total_items'] ?> items checked
                 <?php if ($row['ng_count'] > 0): ?> &middot; <span style="color:#9b3b32;font-weight:700;"><?= (int)$row['ng_count'] ?> NG</span><?php endif; ?>
@@ -118,11 +101,11 @@ $export_route = '3s3t_list.php'; $export_dept = $department_id; $export_period_f
         <span class="cs-status <?= $row['ng_count'] > 0 ? 'cs-status-draft' : 'cs-status-submitted' ?>"><?= $row['ng_count'] > 0 ? 'Has NG' : 'All OK' ?></span>
         <?php if (is_admin()): ?>
             <a class="cs-view-btn-sm" href="3s3t_list.php?edit_id=<?= $row['id'] ?>">Edit</a>
-            <a class="cs-delete-link" href="view_3s3t_checksheets.php?action=delete&id=<?= $row['id'] ?>&year=<?= (int)$row['year'] ?>&line=<?= urlencode($selected_line) ?>" onclick="return confirm('Delete this 3S-3T record (<?= htmlspecialchars($row['line'] . ' - ' . $monthNames[$row['month']] . ' ' . $row['year'], ENT_QUOTES) ?>)? This cannot be undone.')">Delete</a>
+            <a class="cs-delete-link" href="view_3s3t_checksheets.php?action=delete&id=<?= $row['id'] ?>&year=<?= (int)$row['year'] ?>" onclick="return confirm('Delete this 3S-3T record (<?= htmlspecialchars($row['line'] . ' - ' . $monthNames[$row['month']] . ' ' . $row['year'], ENT_QUOTES) ?>)? This cannot be undone.')">Delete</a>
         <?php else: ?>
         <button type="button" class="cs-request-edit-btn" data-edit-type="3s3t" data-edit-id="<?= $row['id'] ?>" data-edit-label="<?= htmlspecialchars($row['line'] . ' - ' . $monthNames[$row['month']] . ' ' . $row['year']) ?>">Request Edit</button>
         <?php endif; ?>
-        <a href="3s3t_list.php?department_id=<?= $department_id ?>&line=<?= urlencode($row['line']) ?>&month=<?= $row['month'] ?>&year=<?= $row['year'] ?>" class="cs-view-btn">Open &rarr;</a>
+        <a href="3s3t_list.php?department_id=<?= $department_id ?>&month=<?= $row['month'] ?>&year=<?= $row['year'] ?>" class="cs-view-btn">Open &rarr;</a>
     </div>
     <?php endforeach; ?>
     <?php if (!$results): ?><div class="empty-state">No 3S-3T records found for <?= $year ?>.</div><?php endif; ?>

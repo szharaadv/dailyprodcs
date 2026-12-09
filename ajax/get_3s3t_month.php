@@ -5,7 +5,6 @@ header('Content-Type: application/json');
 
 $pdo = get_db();
 $department_id = (int)($_GET['department_id'] ?? 0);
-$line = trim((string)($_GET['line'] ?? ''));
 $month = (int)($_GET['month'] ?? 0);
 $year = (int)($_GET['year'] ?? 0);
 
@@ -21,12 +20,10 @@ $stmt = $pdo->prepare(
 $stmt->execute([$department_id]);
 $items = $stmt->fetchAll();
 
-$header = null;
-if ($line !== '') {
-    $stmt = $pdo->prepare('SELECT * FROM t_3s3t_header WHERE department_id = ? AND line = ? AND month = ? AND year = ?');
-    $stmt->execute([$department_id, $line, $month, $year]);
-    $header = $stmt->fetch() ?: null;
-}
+// One 3S-3T sheet per department per month (no per-line split).
+$stmt = $pdo->prepare('SELECT * FROM t_3s3t_header WHERE department_id = ? AND month = ? AND year = ? ORDER BY id LIMIT 1');
+$stmt->execute([$department_id, $month, $year]);
+$header = $stmt->fetch() ?: null;
 
 $details = new stdClass();
 if ($header) {
