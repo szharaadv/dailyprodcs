@@ -93,7 +93,7 @@ require __DIR__ . '/includes/app_top.php';
                 $fillerIsForeman = signoff_filler_is_foreman($row['type']);
                 $btns = [];
                 if (!$fillerIsForeman && ($role === 'foreman' || $role === 'admin') && empty($row['foreman_at'])) $btns[] = ['foreman', 'Tanda Tangan Foreman'];
-                if (($role === 'supervisor' || $role === 'admin') && empty($row['supervisor_at'])) $btns[] = ['supervisor', 'Tanda Tangan Supervisor'];
+                if ($fillerIsForeman && ($role === 'supervisor' || $role === 'admin') && empty($row['supervisor_at'])) $btns[] = ['supervisor', 'Tanda Tangan Supervisor'];
                 foreach ($btns as [$r, $label]): ?>
                     <button type="button" class="btn signoff-sign-btn" style="padding:6px 12px;font-size:12px;"
                             data-type="<?= htmlspecialchars($row['type']) ?>"

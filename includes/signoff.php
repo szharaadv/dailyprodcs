@@ -187,7 +187,9 @@ function _signoff_pending_where_type(array $cfg, string $type, ?string $role, st
         }
         return null; // foreman/checker/none: nothing extra to sign here
     }
-    return _signoff_pending_where($role, $period);
+    // FO Pump group: the Foreman is the final approver — no Supervisor stage.
+    if ($role === 'foreman' || $role === 'admin') return 'h.foreman_at IS NULL';
+    return null;
 }
 
 /**
@@ -296,6 +298,11 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
         return ['ok' => false, 'error' => 'Checksheet ini tidak memakai tahap Foreman terpisah (pengisi dianggap Foreman).'];
     }
 
+    // FO Pump group ends at the Foreman — there is no Supervisor stage.
+    if ($role === 'supervisor' && !signoff_filler_is_foreman($type)) {
+        return ['ok' => false, 'error' => 'FO Pump hanya disetujui oleh Foreman (tidak ada tahap Supervisor).'];
+    }
+
     $uid = (int)(current_user()['id'] ?? 0);
     if ($uid <= 0) return ['ok' => false, 'error' => 'Sesi tidak valid.'];
 
@@ -340,10 +347,13 @@ function signoff_steps(?array $h, ?string $type = null): array
             ['role' => 'supervisor', 'label' => 'Supervisor', 'name' => $h['supervisor_name'] ?? null, 'at' => $h['supervisor_at'] ?? null],
         ];
     }
+    // FO Pump group: two people only (as on the PDF) — the Operator who made the
+    // sheet, then the Foreman who approves it. A submitted sheet counts as made
+    // even when the operator's own stamp time is missing (older records).
     return [
-        ['role' => 'checker',    'label' => 'Checker',    'name' => $h['checker_name'] ?? null,    'at' => $h['checker_at'] ?? null],
-        ['role' => 'foreman',    'label' => 'Foreman',    'name' => $h['foreman_name'] ?? null,    'at' => $h['foreman_at'] ?? null],
-        ['role' => 'supervisor', 'label' => 'Supervisor', 'name' => $h['supervisor_name'] ?? null, 'at' => $h['supervisor_at'] ?? null],
+        ['role' => 'checker', 'label' => 'Dibuat · Operator',     'name' => $h['checker_name'] ?? null,
+         'at' => $h ? ($h['checker_at'] ?? null) ?: ($h['created_at'] ?? null) : null],
+        ['role' => 'foreman', 'label' => 'Disetujui · Foreman',   'name' => $h['foreman_name'] ?? null, 'at' => $h['foreman_at'] ?? null],
     ];
 }
 
@@ -356,10 +366,9 @@ function signoff_overall(?array $h, ?string $type = null): array
         if (!empty($h['checker_at']))    return ['label' => 'Menunggu Supervisor', 'cls' => 'waiting'];
         return ['label' => 'Belum diisi', 'cls' => 'empty'];
     }
-    if (!empty($h['supervisor_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
-    if (!empty($h['foreman_at']))    return ['label' => 'Menunggu Supervisor', 'cls' => 'waiting'];
-    if (!empty($h['checker_at']))    return ['label' => 'Menunggu Foreman', 'cls' => 'waiting'];
-    return ['label' => 'Belum diisi', 'cls' => 'empty'];
+    // FO Pump group: Operator -> Foreman (final).
+    if (!empty($h['foreman_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
+    return ['label' => 'Menunggu Foreman', 'cls' => 'waiting'];
 }
 
 /** Format a datetime for display, or '' when null. */
@@ -411,10 +420,9 @@ function signoff_next_role(?array $h, ?string $type = null): ?string
         if (empty($h['supervisor_at'])) return 'supervisor';
         return null;
     }
-    if (!$h || empty($h['checker_at'])) return 'checker';
-    if (empty($h['foreman_at'])) return 'foreman';
-    if (empty($h['supervisor_at'])) return 'supervisor';
-    return null;
+    // FO Pump group: Operator -> Foreman (final).
+    if (!$h) return 'checker';
+    return empty($h['foreman_at']) ? 'foreman' : null;
 }
 
 /** Full rows (model + signer names/times) awaiting the current user's sign-off. */

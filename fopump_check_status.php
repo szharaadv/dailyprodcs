@@ -1,102 +1,125 @@
 <?php
+/**
+ * FO Pump Check — Status Approval. FO Pump is signed by two people only:
+ * the Operator who makes the sheet, then the Foreman who approves it. Not every
+ * model is checked every day, so this lists only the submitted sheets that are
+ * still waiting for the Foreman (any date), newest first. Approved sheets live
+ * in View Checksheets.
+ */
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/signoff.php';
 require_login();
 $pdo = get_db();
 
-// Which day to show (default today). Past dates = history.
-$d = $_GET['d'] ?? date('Y-m-d');
-$dt = DateTime::createFromFormat('Y-m-d', $d);
-if (!$dt || $dt->format('Y-m-d') !== $d || $d > date('Y-m-d')) {
-    $d = date('Y-m-d');
-}
-$isToday = ($d === date('Y-m-d'));
-
-$stmt = $pdo->prepare(
-    "SELECT m.id AS model_id, m.name AS model_name, m.department_id,
-            h.id AS header_id,
-            h.checker_at,    c.name AS checker_name,
-            h.foreman_at,    f.name AS foreman_name,
-            h.supervisor_at, s.name AS supervisor_name
-     FROM m_fopump_check_model m
-     LEFT JOIN t_fopump_check_header h ON h.model_id = m.id AND h.tanggal = ? AND h.status = 'submitted'
+$rows = $pdo->query(
+    "SELECT h.id AS header_id, h.tanggal, h.prod_date_code, h.created_at, h.department_id, h.model_id,
+            m.name AS model_name, m.fop_code,
+            h.checker_at, c.name AS checker_name,
+            h.foreman_at, f.name AS foreman_name,
+            (SELECT COUNT(*) FROM t_fopump_check_sample s WHERE s.header_id = h.id) AS samples
+     FROM t_fopump_check_header h
+     JOIN m_fopump_check_model m ON m.id = h.model_id
      LEFT JOIN m_user c ON c.id = h.checker_id
      LEFT JOIN m_user f ON f.id = h.foreman_id
-     LEFT JOIN m_user s ON s.id = h.supervisor_id
-     WHERE m.is_active = 1
-     ORDER BY m.sort_order, m.id"
-);
-$stmt->execute([$d]);
-$rows = $stmt->fetchAll();
-
-// Summary counts
-$counts = ['done' => 0, 'waiting' => 0, 'empty' => 0];
-foreach ($rows as $r) { $counts[signoff_overall($r['header_id'] ? $r : null)['cls']]++; }
+     WHERE h.status = 'submitted' AND h.foreman_at IS NULL
+     ORDER BY h.tanggal DESC, m.sort_order, m.id"
+)->fetchAll();
+$approved = (int)$pdo->query("SELECT COUNT(*) FROM t_fopump_check_header WHERE status='submitted' AND foreman_at IS NOT NULL")->fetchColumn();
 
 $role = user_signoff_role();
-$canSign = in_array($role, ['checker', 'foreman', 'supervisor', 'admin'], true);
+$canApprove = in_array($role, ['foreman', 'admin'], true);
+$days = count(array_unique(array_column($rows, 'tanggal')));
 
 $base_url = '';
 $active_nav = 'fopump-check-status';
 $section_route = 'fopump_check_list.php';
 $page_title = 'Status Approval';
-$page_subtitle = 'FO Pump Check · posisi sign-off tiap model';
+$page_subtitle = 'FO Pump Check · menunggu approval Foreman';
 require __DIR__ . '/includes/app_top.php';
 $export_route = 'fopump_check_list.php';
 $export_dept = (int)$pdo->query("SELECT department_id FROM m_checksheet_section WHERE route='fopump_check_list.php' AND is_active=1 LIMIT 1")->fetchColumn();
 require __DIR__ . '/includes/export_button.php';
 ?>
 
-<div class="filter-bar" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
-    <form method="get" style="display:flex;gap:10px;align-items:center;">
-        <label for="d_display" style="font-weight:600;">Tanggal</label>
-        <input type="text" id="d_display" class="holiday-date-input date-filter-input"
-               data-display data-alt="d" readonly
-               value="<?= htmlspecialchars($d) ?>" max="<?= date('Y-m-d') ?>">
-        <input type="hidden" id="d" name="d" value="<?= htmlspecialchars($d) ?>" onchange="this.form.submit()">
-        <?php if (!$isToday): ?><a href="fopump_check_status.php" class="dept-switch-link">Hari ini</a><?php endif; ?>
-    </form>
-    <span style="color:#9aa1ab;">|</span>
-    <span class="signoff-badge done">Selesai: <?= $counts['done'] ?></span>
-    <span class="signoff-badge waiting">Dalam proses: <?= $counts['waiting'] ?></span>
-    <span class="signoff-badge empty">Belum diisi: <?= $counts['empty'] ?></span>
-    <?php if (!$isToday): ?><span class="import-hint">(history <?= htmlspecialchars(date('d/m/Y', strtotime($d))) ?>)</span><?php endif; ?>
+<div class="filter-bar" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+    <span class="signoff-badge waiting">Menunggu Foreman: <?= count($rows) ?> sheet<?= $rows ? ' · ' . $days . ' hari' : '' ?></span>
+    <span class="signoff-badge done">Sudah di-approve: <?= $approved ?></span>
+    <a class="dept-switch-link" href="view_fopump_check_checksheets.php">Lihat semua di View Checksheets &rarr;</a>
+    <?php if ($canApprove && $rows): ?>
+        <button type="button" id="fc-bulk" class="btn" style="margin-left:auto;" disabled>Approve terpilih (<span id="fc-count">0</span>)</button>
+    <?php endif; ?>
 </div>
 
 <div class="table-scroll">
 <table class="admin-table">
     <thead>
         <tr>
-            <th style="width:120px;">Model</th>
-            <th style="width:150px;">Status</th>
-            <th>Sign-off trail</th>
-            <th style="width:90px;"></th>
+            <?php if ($canApprove): ?><th style="width:34px;text-align:center;"><input type="checkbox" id="fc-all" title="Pilih semua"></th><?php endif; ?>
+            <th style="width:110px;">Tanggal</th>
+            <th style="width:140px;">Model</th>
+            <th>Alur tanda tangan</th>
+            <th style="width:210px;"></th>
         </tr>
     </thead>
     <tbody>
         <?php foreach ($rows as $r): ?>
-        <?php
-            $h = $r['header_id'] ? $r : null;
-            $ov = signoff_overall($h);
-            $next = signoff_next_role($h);
-            $openHref = 'fopump_check_list.php?department_id=' . (int)$r['department_id'] . '&model_id=' . (int)$r['model_id'];
-        ?>
         <tr>
-            <td><b><?= htmlspecialchars($r['model_name']) ?></b></td>
-            <td><span class="signoff-badge <?= $ov['cls'] ?>"><?= htmlspecialchars($ov['label']) ?></span></td>
-            <td><?= signoff_render_stepper($h, $next) ?></td>
-            <td>
-                <?php if ($canSign && $isToday): ?>
-                    <a class="cs-view-btn-sm" href="<?= htmlspecialchars($openHref) ?>">Buka &rarr;</a>
+            <?php if ($canApprove): ?><td style="text-align:center;"><input type="checkbox" class="fc-row" value="<?= (int)$r['header_id'] ?>"></td><?php endif; ?>
+            <td><b><?= htmlspecialchars(date('d/m/Y', strtotime($r['tanggal']))) ?></b></td>
+            <td><b><?= htmlspecialchars($r['model_name']) ?></b>
+                <div style="color:#9aa1ab;font-size:12px;"><?= (int)$r['samples'] ?> sample<?= $r['fop_code'] ? ' · ' . htmlspecialchars($r['fop_code']) : '' ?></div></td>
+            <td><?= signoff_render_stepper($r, 'foreman', $role === 'foreman' ? 'foreman' : null, 'fopump_check') ?></td>
+            <td class="row-actions">
+                <a class="cs-view-btn-sm" href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($r['tanggal']) ?>">Lihat</a>
+                <?php if ($canApprove): ?>
+                    <button type="button" class="btn fc-approve" style="padding:6px 12px;font-size:12px;" data-id="<?= (int)$r['header_id'] ?>">Approve</button>
                 <?php endif; ?>
             </td>
         </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="4" class="empty">Belum ada model.</td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="<?= $canApprove ? 5 : 4 ?>" class="empty">Semua FO Pump Check Sheet sudah di-approve Foreman. 🎉</td></tr><?php endif; ?>
     </tbody>
 </table>
 </div>
 
-<script src="assets/js/holiday-calendar.js?v=<?= @filemtime(__DIR__ . '/assets/js/holiday-calendar.js') ?: 1 ?>"></script>
+<?php if ($canApprove): ?>
+<script>
+(function () {
+    const stamp = (ids) => fetch('ajax/signoff_stamp_bulk.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'fopump_check', header_ids: ids }),
+    }).then(r => r.json());
+
+    document.addEventListener('click', async (e) => {
+        const b = e.target.closest('.fc-approve');
+        if (!b) return;
+        b.disabled = true;
+        const d = await stamp([+b.dataset.id]).catch(() => null);
+        if (!d || !d.signed) { alert((d && d.error) || 'Gagal approve.'); b.disabled = false; return; }
+        location.reload();
+    });
+
+    const all = document.getElementById('fc-all'), bulk = document.getElementById('fc-bulk'), count = document.getElementById('fc-count');
+    if (!bulk) return;
+    const rows = () => [...document.querySelectorAll('.fc-row')];
+    const refresh = () => {
+        const n = rows().filter(c => c.checked).length;
+        count.textContent = n; bulk.disabled = !n;
+        all.checked = n && n === rows().length; all.indeterminate = n && n < rows().length;
+    };
+    all.addEventListener('change', () => { rows().forEach(c => c.checked = all.checked); refresh(); });
+    document.addEventListener('change', (e) => { if (e.target.classList.contains('fc-row')) refresh(); });
+    bulk.addEventListener('click', async () => {
+        const ids = rows().filter(c => c.checked).map(c => +c.value);
+        if (!ids.length || !confirm('Approve ' + ids.length + ' FO Pump Check Sheet sebagai Foreman?')) return;
+        bulk.disabled = true;
+        const d = await stamp(ids).catch(() => null);
+        alert(d && d.success ? d.signed + ' sheet di-approve.' : ((d && d.error) || 'Gagal approve.'));
+        location.reload();
+    });
+})();
+</script>
+<?php endif; ?>
+
 <?php require __DIR__ . '/includes/app_bottom.php'; ?>
