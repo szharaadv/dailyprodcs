@@ -67,7 +67,12 @@ $stdOf = function ($it) {
 };
 $labelOf = fn($it) => trim(($it['process_name'] ?? '') . ' / ' . $it['product_name'], ' /');
 
-$signs = signoff_footer_html($pdo, 'paint_viscosity', (int)($hdr['id'] ?? 0));
+// Foreman & Supervisor are picked on the sheet itself (dropdowns under the grid),
+// so the footer shows those recorded signers — same as Bake Oven.
+$signs = signoff_footer_recorded_html($pdo, 't_paint_viscosity_header', [
+    ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
+    ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+], (int)($hdr['id'] ?? 0));
 
 if ($isDaily) {
     $rowsHtml = ''; $n = 0;
