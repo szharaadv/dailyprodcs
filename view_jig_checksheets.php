@@ -21,12 +21,12 @@ if ($selected_jig_id) {
     $params[] = $selected_jig_id;
 }
 
-$sql = "SELECT h.*, j.name AS jig_name, chk.name AS checker_name,
+$sql = "SELECT h.*, j.name AS jig_name, fo.name AS foreman_name,
                (SELECT COUNT(DISTINCT d.day) FROM t_jig_detail d WHERE d.header_id = h.id) AS filled_days,
                (SELECT COUNT(*) FROM t_jig_detail d WHERE d.header_id = h.id AND d.result = 'NG') AS ng_count
         FROM t_jigheader h
         JOIN m_jig j ON j.id = h.jig_id
-        LEFT JOIN m_user chk ON chk.id = h.checker_id
+        LEFT JOIN m_user fo ON fo.id = h.foreman_id
         WHERE " . implode(' AND ', $where) . '
         ORDER BY j.sort_order, j.id, h.month';
 $stmt = $pdo->prepare($sql);
@@ -81,7 +81,7 @@ $export_route = 'sub_assembly_list.php'; $export_dept = $department_id; $export_
             <div class="cs-card-meta">
                 <?= (int)$row['filled_days'] ?> of <?= $daysInThisMonth ?> days filled
                 <?php if ($row['ng_count'] > 0): ?> &middot; <span style="color:#9b3b32;font-weight:700;"><?= (int)$row['ng_count'] ?> NG</span><?php endif; ?>
-                <?php if ($row['checker_name']): ?> &middot; Checked by <?= htmlspecialchars($row['checker_name']) ?><?php endif; ?>
+                <?php if ($row['foreman_name']): ?> &middot; Dibuat oleh <?= htmlspecialchars($row['foreman_name']) ?><?php endif; ?>
             </div>
         </div>
         <span class="cs-status <?= $row['ng_count'] > 0 ? 'cs-status-draft' : 'cs-status-submitted' ?>"><?= $row['ng_count'] > 0 ? 'Has NG' : 'All OK' ?></span>

@@ -3,7 +3,6 @@ const monthSelect = document.getElementById('f_month');
 const yearSelect = document.getElementById('f_year');
 const supervisorSelect = document.getElementById('f_supervisor');
 const foremanSelect = document.getElementById('f_foreman');
-const checkerSelect = document.getElementById('f_checker');
 const tableHead = document.getElementById('jig-table-head');
 const tbody = document.getElementById('jig-tbody');
 
@@ -84,12 +83,6 @@ async function loadMonth() {
     const header = data.header;
     supervisorSelect.value = header?.supervisor_id ?? '';
     foremanSelect.value = header?.foreman_id ?? '';
-    // Checker is locked to the logged-in user (f_checker is a disabled select
-    // carrying their id), so it isn't saved via a change event — persist it
-    // whenever the stored header doesn't already match.
-    if (jigId && checkerSelect.value && String(header?.checker_id ?? '') !== String(checkerSelect.value)) {
-        saveHeaderField('checker_id', checkerSelect.value);
-    }
 
     const banner = document.getElementById('unlock-banner');
     if (banner) banner.style.display = unlocked ? '' : 'none';

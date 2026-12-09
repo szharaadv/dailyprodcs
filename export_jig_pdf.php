@@ -47,11 +47,10 @@ $jigs->execute([$department_id]);
 $jigs = $jigs->fetchAll();
 
 $itemStmt = $pdo->prepare("SELECT id, checking_item FROM m_jigitem WHERE jig_id=? AND is_active=1 ORDER BY sort_order, id");
-$hdrStmt  = $pdo->prepare("SELECT h.id, su.name AS supervisor, fo.name AS foreman, ck.name AS checker
+$hdrStmt  = $pdo->prepare("SELECT h.id, su.name AS supervisor, fo.name AS foreman
                            FROM t_jigheader h
                            LEFT JOIN m_user su ON su.id=h.supervisor_id
                            LEFT JOIN m_user fo ON fo.id=h.foreman_id
-                           LEFT JOIN m_user ck ON ck.id=h.checker_id
                            WHERE h.jig_id=? AND h.month=? AND h.year=? LIMIT 1");
 $detStmt  = $pdo->prepare("SELECT jig_item_id, day, result FROM t_jig_detail WHERE header_id=?");
 
@@ -67,8 +66,8 @@ foreach ($jigs as $jig) {
         foreach ($detStmt->fetchAll() as $d) $vals[$d['jig_item_id'] . '-' . (int)$d['day']] = $d['result'];
     }
     $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_jigheader', [
-        ['col' => 'checker_id',    'title' => 'Dibuat oleh',    'role' => 'Checker'],
-        ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
+        // No Checker on Sub Assembly: the Foreman makes the sheet.
+        ['col' => 'foreman_id',    'title' => 'Dibuat oleh',    'role' => 'Foreman'],
         ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
     ], (int)$hdr['id']) : '';
 
