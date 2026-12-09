@@ -57,4 +57,12 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$header_id, $day, $stored]);
 
+// The daily Checker column is the Foreman's signature, so picking a Checker
+// signs the month's "Diperiksa oleh (Foreman)" box too. That opens the month
+// to the Supervisor's approval; the latest Foreman who checked is shown.
+if ($field === 'checker_id' && $stored !== null) {
+    $pdo->prepare('UPDATE t_washing_header SET checker_id = ?, checker_at = NOW() WHERE id = ?')
+        ->execute([$stored, $header_id]);
+}
+
 echo json_encode(['ok' => true, 'header_id' => $header_id]);
