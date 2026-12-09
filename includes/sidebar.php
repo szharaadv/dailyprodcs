@@ -245,7 +245,7 @@ function icon(string $name): string
         $config_children = array_column($config_items, 'key');
         if ($show_import) $config_children[] = 'config-import';
         $config_open = in_array($active_nav, $config_children, true);
-        $mgmt_children = ['mgmt-users', 'mgmt-edit-requests', 'mgmt-section-docs'];
+        $mgmt_children = ['mgmt-users', 'mgmt-edit-requests', 'mgmt-section-docs', 'mgmt-missing-exempt'];
         $mgmt_open = in_array($active_nav, $mgmt_children, true);
         $pending_edit_requests = is_admin() ? pending_edit_request_count($pdo) : 0;
         ?>
@@ -286,6 +286,7 @@ function icon(string $name): string
             <a class="nav-subitem <?= $active_nav === 'mgmt-section-docs' ? 'active' : '' ?>" href="<?= $base_url ?>admin/section_docs.php">Document Numbers</a>
             <a class="nav-subitem <?= $active_nav === 'mgmt-notifications' ? 'active' : '' ?>" href="<?= $base_url ?>admin/notifications.php">Notifications</a>
             <a class="nav-subitem <?= $active_nav === 'mgmt-dashboard-settings' ? 'active' : '' ?>" href="<?= $base_url ?>admin/dashboard_settings.php">Dashboard Settings</a>
+            <a class="nav-subitem <?= $active_nav === 'mgmt-missing-exempt' ? 'active' : '' ?>" href="<?= $base_url ?>admin/missing_exempt.php">Tidak Ada Pengerjaan</a>
             <?php endif; ?>
         </div>
         <?php endif; ?>

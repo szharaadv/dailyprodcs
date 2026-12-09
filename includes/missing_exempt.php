@@ -68,18 +68,6 @@ function missing_exempt_filter(array $dates, array $map, int $refId = 0): array
     return array_values(array_filter($dates, fn($d) => !isset($map[$refId . '|' . $d])));
 }
 
-/**
- * Exempt rows for one ref, in date order. Pass $workingDays to keep only days
- * that would otherwise count (a day later made a holiday in the YADIN
- * Calendar is already not missing, so it needs no "tidak ada pengerjaan" note).
- */
-function missing_exempt_rows_for(array $map, int $refId = 0, ?array $workingDays = null): array
-{
-    $wd = $workingDays !== null ? array_flip($workingDays) : null;
-    return array_values(array_filter($map, fn($r) => (int)$r['ref_id'] === $refId
-        && ($wd === null || isset($wd[$r['tanggal']]))));
-}
-
 /** The small ✕ button beside a missed date (Super Admin only, else ''). */
 function missing_exempt_button(string $scope, int $deptId, int $refId, string $date, string $label): string
 {
@@ -93,28 +81,101 @@ function missing_exempt_button(string $scope, int $deptId, int $refId, string $d
         . ' aria-label="Tandai tidak ada pengerjaan">&times;</button>';
 }
 
-/**
- * "Tidak ada pengerjaan: 21/09 (alasan)" line under a banner row, listing the
- * exempted dates. Visible to everyone (so nobody wonders where a date went);
- * only a Super Admin gets the "batalkan" (undo) control.
- */
-function missing_exempt_note_html(array $rows, string $scope, int $deptId): string
+/** Human label for each scope (admin list page). */
+function missing_exempt_scope_labels(): array
 {
-    if (!$rows) return '';
-    $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-    $sa = is_superadmin();
-    $items = [];
-    foreach ($rows as $r) {
-        $d = $r['tanggal'];
-        $tip = 'Ditandai' . ($r['created_by_name'] ? ' oleh ' . $r['created_by_name'] : '');
-        $item = '<span class="missing-exempt-item" title="' . $e($tip) . '"><b>' . $e(date('d/m', strtotime($d))) . '</b> &middot; ' . $e($r['reason']);
-        if ($sa) {
-            $item .= ' <button type="button" class="missing-exempt-undo js-exempt-remove"'
-                . ' data-scope="' . $e($scope) . '" data-department-id="' . $deptId . '"'
-                . ' data-ref-id="' . (int)$r['ref_id'] . '" data-date="' . $e($d) . '"'
-                . ' title="Batalkan — hitung lagi sebagai missing">batalkan</button>';
+    return [
+        'painting'        => 'Painting Check Sheet',
+        'assy'            => 'Torque (Assembling)',
+        'fopump'          => 'FO Pump Daily Report',
+        'painting_prod'   => 'Painting Daily Report',
+        'bakeoven'        => 'Bake Oven Temperature',
+        'paint_viscosity' => 'Paint Viscosity',
+        'washing'         => 'Washing',
+        'jig'             => 'Sub Assembly (Jig)',
+    ];
+}
+
+/** Reason stored for dates pulled in automatically (= "belum dikonfirmasi"). */
+const MISSING_EXEMPT_UNCONFIRMED = 'Belum diisi — perlu konfirmasi dept';
+
+/**
+ * Every missed working day $from..$to on every checksheet that has the
+ * "tidak ada pengerjaan" ✕, as [scope, department_id, ref_id, Y-m-d] rows.
+ * Same rules as the banners / grids:
+ *   painting (per condition), assy, fopump, painting_prod : no submitted sheet that day
+ *   bakeoven (per oven)  : any active time empty, or no paraf
+ *   paint_viscosity      : any active item empty
+ *   washing              : the whole day row empty
+ *   jig (per jig)        : every active item empty
+ * A sheet is only checked from its first ever record, so days before a
+ * checksheet went live are not reported. Dates already exempted are skipped.
+ */
+function missing_exempt_collect_missed(PDO $pdo, string $from, string $to): array
+{
+    require_once __DIR__ . '/calendar_lib.php';
+    if ($to < $from) return [];
+    $work = get_working_days($pdo, $from, $to);
+    $col = function (string $sql, array $a = []) use ($pdo): array {
+        $s = $pdo->prepare($sql); $s->execute($a); return $s->fetchAll(PDO::FETCH_COLUMN);
+    };
+    $one = fn(string $sql, array $a = []) => $col($sql, $a)[0] ?? null;
+    $parts = fn(string $d) => [(int)substr($d, 0, 4), (int)substr($d, 5, 2), (int)substr($d, 8, 2)];
+    $out = [];
+
+    // One submitted header per day (whole sheet).
+    foreach (['assy' => 't_assy_header', 'fopump' => 't_fopump_header', 'painting_prod' => 't_painting_prod_header'] as $sc => $t) {
+        foreach ($col("SELECT DISTINCT department_id FROM $t") as $dept) {
+            $start = $one("SELECT MIN(DATE(tanggal)) FROM $t WHERE department_id = ?", [$dept]);
+            $have = array_flip($col("SELECT DISTINCT DATE(tanggal) FROM $t WHERE department_id = ? AND status = 'submitted' AND tanggal BETWEEN ? AND ?", [$dept, $from, $to]));
+            foreach ($work as $d) if ($d >= $start && !isset($have[$d])) $out[] = [$sc, (int)$dept, 0, $d];
         }
-        $items[] = $item . '</span>';
     }
-    return '<div class="missing-exempt-note">Tidak ada pengerjaan: ' . implode(' ', $items) . '</div>';
+    // Painting check sheet, per active condition.
+    foreach ($pdo->query('SELECT id, department_id FROM m_condition WHERE is_active = 1')->fetchAll() as $c) {
+        $start = $one('SELECT MIN(DATE(tanggal)) FROM t_checksheet_header WHERE condition_id = ?', [$c['id']]);
+        if (!$start) continue;
+        $have = array_flip($col("SELECT DISTINCT DATE(tanggal) FROM t_checksheet_header WHERE condition_id = ? AND status = 'submitted' AND tanggal BETWEEN ? AND ?", [$c['id'], $from, $to]));
+        foreach ($work as $d) if ($d >= $start && !isset($have[$d])) $out[] = ['painting', (int)$c['department_id'], (int)$c['id'], $d];
+    }
+    // Monthly grids: $headerId(y, m) gives the month's header id (or null).
+    $grid = function (string $sc, int $dept, int $ref, callable $headerId, callable $isMissed) use ($work, $parts, &$out) {
+        $first = null;
+        foreach ($work as $d) {
+            [$y, $m, $day] = $parts($d);
+            $hid = $headerId($y, $m);
+            if ($first === null) { if (!$hid) continue; $first = true; } // not live yet
+            if ($isMissed($hid, $day)) $out[] = [$sc, $dept, $ref, $d];
+        }
+    };
+    foreach ($pdo->query('SELECT id, department_id FROM m_bakeoven WHERE is_active = 1')->fetchAll() as $o) {
+        $times = array_map('intval', $col('SELECT id FROM m_bakeoven_time WHERE bakeoven_id = ? AND is_active = 1', [$o['id']]));
+        if (!$times) continue;
+        $grid('bakeoven', (int)$o['department_id'], (int)$o['id'],
+            fn($y, $m) => $one('SELECT id FROM t_bakeoven_header WHERE bakeoven_id = ? AND month = ? AND year = ?', [$o['id'], $m, $y]),
+            fn($hid, $day) => !$hid
+                || (int)$one("SELECT COUNT(DISTINCT time_id) FROM t_bakeoven_detail WHERE header_id = ? AND day = ? AND actual_temp <> '' AND time_id IN (" . implode(',', $times) . ')', [$hid, $day]) < count($times)
+                || !(int)$one('SELECT COUNT(*) FROM t_bakeoven_paraf WHERE header_id = ? AND day = ? AND user_id IS NOT NULL', [$hid, $day]));
+    }
+    foreach ($col('SELECT DISTINCT department_id FROM m_paint_viscosity_item WHERE is_active = 1') as $dept) {
+        $items = array_map('intval', $col('SELECT id FROM m_paint_viscosity_item WHERE department_id = ? AND is_active = 1', [$dept]));
+        $grid('paint_viscosity', (int)$dept, 0,
+            fn($y, $m) => $one('SELECT id FROM t_paint_viscosity_header WHERE department_id = ? AND month = ? AND year = ?', [$dept, $m, $y]),
+            fn($hid, $day) => !$hid
+                || (int)$one("SELECT COUNT(DISTINCT item_id) FROM t_paint_viscosity_detail WHERE header_id = ? AND day = ? AND actual_result <> '' AND item_id IN (" . implode(',', $items) . ')', [$hid, $day]) < count($items));
+    }
+    foreach ($col('SELECT DISTINCT department_id FROM t_washing_header') as $dept) {
+        $grid('washing', (int)$dept, 0,
+            fn($y, $m) => $one('SELECT id FROM t_washing_header WHERE department_id = ? AND month = ? AND year = ?', [$dept, $m, $y]),
+            fn($hid, $day) => !$hid || !(int)$one("SELECT COUNT(*) FROM t_washing_detail WHERE header_id = ? AND day = ? AND (COALESCE(ganti_air,'') <> '' OR COALESCE(temperatur_air,'') <> '' OR COALESCE(penambahan_gildaon,'') <> '' OR COALESCE(total_acid,'') <> '' OR checker_id IS NOT NULL OR control_id IS NOT NULL)", [$hid, $day]));
+    }
+    foreach ($pdo->query('SELECT id, department_id FROM m_jig WHERE is_active = 1')->fetchAll() as $j) {
+        $grid('jig', (int)$j['department_id'], (int)$j['id'],
+            fn($y, $m) => $one('SELECT id FROM t_jigheader WHERE jig_id = ? AND month = ? AND year = ?', [$j['id'], $m, $y]),
+            fn($hid, $day) => !$hid || !(int)$one("SELECT COUNT(*) FROM t_jig_detail d JOIN m_jigitem i ON i.id = d.jig_item_id AND i.is_active = 1 WHERE d.header_id = ? AND d.day = ? AND d.result <> ''", [$hid, $day]));
+    }
+
+    $have = array_flip(array_map(fn($r) => implode('|', $r),
+        $pdo->query('SELECT scope, department_id, ref_id, tanggal FROM t_missing_exempt')->fetchAll(PDO::FETCH_NUM)));
+    return array_values(array_filter($out, fn($r) => !isset($have[implode('|', $r)])));
 }

@@ -115,8 +115,7 @@ if ($selected_department_id && $capEnd >= $monthStart) {
         if ($selected_condition_id && $selected_condition_id != $c['id']) continue;
         $missing = array_values(array_filter($workingDays, fn($d) => empty($present[$c['id']][$d])));
         $missing = missing_exempt_filter($missing, $exemptMap, (int)$c['id']);
-        $exempt = missing_exempt_rows_for($exemptMap, (int)$c['id'], $workingDays);
-        if ($missing || $exempt) $missingByCondition[] = ['id' => $c['id'], 'name' => $c['name'], 'dates' => $missing, 'exempt' => $exempt];
+        if ($missing) $missingByCondition[] = ['id' => $c['id'], 'name' => $c['name'], 'dates' => $missing];
     }
 }
 
@@ -168,10 +167,10 @@ require __DIR__ . '/includes/app_top.php';
 </div>
 
 <?php $hasMissing = (bool) array_filter($missingByCondition, fn($mc) => $mc['dates']); ?>
-<?php if ($missingByCondition): ?>
+<?php if ($hasMissing): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'painting', $selected_department_id); ?>
 <div class="missing-banner">
-    <div class="missing-banner-title"><?= $hasMissing ? '&#9888; Missing checks this month' : 'Tidak ada missing check bulan ini' ?></div>
+    <div class="missing-banner-title">&#9888; Missing checks this month</div>
     <?php foreach ($missingByCondition as $mc): ?>
         <?php if ($mc['dates']): ?>
         <div class="missing-banner-row">
@@ -202,12 +201,6 @@ require __DIR__ . '/includes/app_top.php';
                 <?= missing_exempt_button('painting', $selected_department_id, (int)$mc['id'], $d, $mc['name']) ?>
                 </span>
             <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
-        <?php if ($mc['exempt']): ?>
-        <div class="missing-banner-row">
-            <span class="missing-banner-cond"><?= $mc['dates'] ? '' : htmlspecialchars($mc['name']) ?></span>
-            <?= missing_exempt_note_html($mc['exempt'], 'painting', $selected_department_id) ?>
         </div>
         <?php endif; ?>
     <?php endforeach; ?>

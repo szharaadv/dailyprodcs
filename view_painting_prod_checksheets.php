@@ -42,7 +42,6 @@ $results = $stmt->fetchAll();
 $today = date('Y-m-d');
 $capEnd = min($monthEnd, $today);
 $missingDates = [];
-$exemptRows = [];
 
 if ($department_id && $capEnd >= $monthStart) {
     $workingDays = get_working_days($pdo, $monthStart, $capEnd);
@@ -58,7 +57,6 @@ if ($department_id && $capEnd >= $monthStart) {
     // Dates a Super Admin marked "tidak ada pengerjaan".
     $exemptMap = missing_exempt_map($pdo, 'painting_prod', (int)$department_id, $monthStart, $capEnd);
     $missingDates = missing_exempt_filter($missingDates, $exemptMap);
-    $exemptRows = missing_exempt_rows_for($exemptMap, 0, $workingDays);
 }
 
 $backQuery = $_SERVER['QUERY_STRING'] ?? '';
@@ -97,10 +95,10 @@ $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July
 </form>
 </div>
 
-<?php if ($missingDates || $exemptRows): ?>
+<?php if ($missingDates): ?>
 <?php $fillUnlockSet = active_fill_unlock_set($pdo, 'painting_prod', (int)$department_id); ?>
 <div class="missing-banner">
-    <div class="missing-banner-title"><?= $missingDates ? '&#9888; Missing checks this month' : 'Tidak ada missing check bulan ini' ?></div>
+    <div class="missing-banner-title">&#9888; Missing checks this month</div>
     <?php if ($missingDates): ?>
     <div class="missing-banner-row">
         <span class="missing-banner-cond">Painting Daily Report</span>
@@ -129,9 +127,6 @@ $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July
             </span>
         <?php endforeach; ?>
     </div>
-    <?php endif; ?>
-    <?php if ($exemptRows): ?>
-    <div class="missing-banner-row"><span class="missing-banner-cond">Painting Daily Report</span><?= missing_exempt_note_html($exemptRows, 'painting_prod', (int)$department_id) ?></div>
     <?php endif; ?>
 </div>
 <?php endif; ?>
