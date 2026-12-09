@@ -104,7 +104,9 @@ pdf_render([
     'orientation'  => $orientation,
     'meta'         => pdf_doc_meta($section, 'FO PUMP CHECK SHEET'),
     'logo'         => pdf_logo_data_uri(),
-    'backHref'     => 'fopump_check_status.php',
+    'backHref'     => 'view_fopump_check_checksheets.php?' . http_build_query($isDaily
+                        ? ['month' => (int)date('n', strtotime($date)), 'year' => (int)date('Y', strtotime($date))]
+                        : ['month' => $month, 'year' => $year]),
     'toolbarLabel' => $periodLabel . ' (' . $total . ' record)',
     'autoprint'    => ($_GET['print'] ?? '') === '1',
     'emptyText'    => 'Tidak ada data check untuk ' . $periodLabel . '.',

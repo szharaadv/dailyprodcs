@@ -86,10 +86,9 @@ $view_map = [
     'sub_assembly_list.php' => 'view_jig_checksheets.php',
     'bakeoven_list.php' => 'view_bakeoven_checksheets.php',
     'fopump_list.php' => 'view_fopump_checksheets.php',
-    // Check Sheet and Test Record have no daily date (their source sheets
-    // don't carry one) — each is a single ongoing record per model, so
-    // there's no per-day list to view.
-    'fopump_check_list.php' => null,
+    'fopump_check_list.php' => 'view_fopump_check_checksheets.php',
+    // Test Record has no daily date — a single ongoing record per model,
+    // so there's no per-day list to view.
     'fopump_test_list.php' => null,
     'fopump_reject_list.php' => 'view_fopump_reject_checksheets.php',
     'washing_list.php' => 'view_washing_checksheets.php',
