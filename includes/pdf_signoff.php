@@ -86,6 +86,10 @@ function signoff_footer_html(PDO $pdo, string $type, int $headerId): string
         $st = $pdo->prepare($sql);
         $st->execute([$headerId]);
         $row = $st->fetch(PDO::FETCH_ASSOC) ?: [];
+        // An approval signed before the month was complete doesn't count yet.
+        if (!empty($row['supervisor_at']) && signoff_month_blocker($pdo, $type, $headerId) !== null) {
+            $row['supervisor_at'] = null;
+        }
     } else {
         $row = [];
     }

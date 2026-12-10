@@ -8,6 +8,53 @@
  * overview. Checkers are fillers, not approvers, so they have no queue.
  */
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/calendar_lib.php';
+
+/**
+ * Why a monthly sheet can't get its Supervisor approval yet, or null when it can.
+ * Washing is checked day by day (Checker = Foreman, Control = Supervisor per row),
+ * so the month's "Disetujui oleh" may only be signed once EVERY working day of
+ * that month is fully filled — or marked "tidak ada pengerjaan". Days still to
+ * come count as unfilled, so the running month can't be approved early.
+ */
+function signoff_month_blocker(PDO $pdo, string $type, int $headerId): ?string
+{
+    if ($type !== 'washing') return null;
+
+    $h = $pdo->prepare('SELECT department_id, month, year FROM t_washing_header WHERE id = ?');
+    $h->execute([$headerId]);
+    $h = $h->fetch();
+    if (!$h) return 'Data tidak ditemukan.';
+
+    $first = sprintf('%04d-%02d-01', $h['year'], $h['month']);
+    $last  = date('Y-m-t', strtotime($first));
+
+    $d = $pdo->prepare(
+        "SELECT day FROM t_washing_detail
+         WHERE header_id = ?
+           AND COALESCE(ganti_air, '') <> '' AND COALESCE(temperatur_air, '') <> ''
+           AND COALESCE(penambahan_gildaon, '') <> '' AND COALESCE(total_acid, '') <> ''
+           AND checker_id IS NOT NULL AND control_id IS NOT NULL"
+    );
+    $d->execute([$headerId]);
+    $done = array_flip(array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN)));
+
+    // Days marked "tidak ada pengerjaan" don't need filling.
+    $exempt = [];
+    try {
+        $e = $pdo->prepare("SELECT tanggal FROM t_missing_exempt WHERE scope = 'washing' AND department_id = ? AND tanggal BETWEEN ? AND ?");
+        $e->execute([(int)$h['department_id'], $first, $last]);
+        $exempt = array_flip($e->fetchAll(PDO::FETCH_COLUMN));
+    } catch (PDOException $ex) { /* table not migrated yet */ }
+
+    $missing = [];
+    foreach (get_working_days($pdo, $first, $last) as $wd) {
+        if (!isset($done[(int)substr($wd, 8, 2)]) && !isset($exempt[$wd])) $missing[] = (int)substr($wd, 8, 2);
+    }
+    if (!$missing) return null;
+    $list = count($missing) > 8 ? implode(', ', array_slice($missing, 0, 8)) . ', …' : implode(', ', $missing);
+    return 'Belum bisa di-approve: ' . count($missing) . ' hari kerja belum lengkap (tgl ' . $list . ').';
+}
 
 /**
  * Checksheet types that carry the Checker → Foreman → Supervisor sign-off.
@@ -212,6 +259,14 @@ function signoff_pending_count(PDO $pdo, ?string $role, ?string $onlyType = null
         }
         $cond = _signoff_pending_where_type($cfg, $type, $role, $cfg['period'] ?? 'daily');
         if ($cond === null) continue; // nothing pending for this role on this type
+        if ($type === 'washing') {
+            // Only months that are complete can be approved (see signoff_month_blocker).
+            $ids = $pdo->query(
+                "SELECT h.id FROM {$cfg['table']} h {$cfg['join']} WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond"
+            )->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($ids as $id) if (signoff_month_blocker($pdo, $type, (int)$id) === null) $total++;
+            continue;
+        }
         $total += (int) $pdo->query(
             "SELECT COUNT(*) FROM {$cfg['table']} h {$cfg['join']} WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond"
         )->fetchColumn();
@@ -268,6 +323,8 @@ function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = n
                 WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond
                 ORDER BY {$cfg['order']}";
         foreach ($pdo->query($sql)->fetchAll() as $r) {
+            // A month that isn't complete yet stays out of the Supervisor queue.
+            if (signoff_month_blocker($pdo, $type, (int)$r['header_id']) !== null) continue;
             $r['type'] = $type;
             $r['type_label'] = $cfg['label'];
             $r['route'] = $cfg['route'];
@@ -301,6 +358,10 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
     // FO Pump group ends at the Foreman — there is no Supervisor stage.
     if ($role === 'supervisor' && !signoff_filler_is_foreman($type)) {
         return ['ok' => false, 'error' => 'FO Pump hanya disetujui oleh Foreman (tidak ada tahap Supervisor).'];
+    }
+
+    if ($role === 'supervisor' && ($why = signoff_month_blocker($pdo, $type, $headerId)) !== null) {
+        return ['ok' => false, 'error' => $why];
     }
 
     $uid = (int)(current_user()['id'] ?? 0);
