@@ -57,7 +57,9 @@ $page_title = 'View Checksheets';
 $page_subtitle = 'Riwayat FO Pump Check Sheet per hari';
 require __DIR__ . '/includes/app_top.php';
 echo '<div class="filter-export-bar">';
-$export_route = 'fopump_check_list.php'; $export_dept = $department_id; $export_period_from_filter = 'both'; require __DIR__ . '/includes/export_button.php';
+// Same layout as Painting: Export Bulanan in this bar, Export Harian on each day card.
+$export_route = 'fopump_check_list.php'; $export_dept = $department_id; $export_period_from_filter = 'both'; $export_hide_daily = true; require __DIR__ . '/includes/export_button.php';
+$backQuery = $_SERVER['QUERY_STRING'] ?? '';
 ?>
 
 <form method="get" class="admin-form filter-bar">
@@ -105,12 +107,12 @@ $export_route = 'fopump_check_list.php'; $export_dept = $department_id; $export_
     <div class="cs-card">
         <div class="cs-card-date">
             <div class="cs-card-day"><?= date('d', $ts) ?></div>
-            <div class="cs-card-month"><?= date('M Y', $ts) ?></div>
+            <div class="cs-card-month"><?= date('M', $ts) ?></div>
         </div>
         <div class="cs-card-body">
             <div class="cs-card-title">FO Pump Check &middot; <?= count($list) ?> model &middot; <?= $samples ?> sample</div>
             <div class="cs-card-meta">
-                <?php foreach ($list as $i => $r): ?><?= $i ? ', ' : '' ?><a href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>" title="Buka model ini"><?= htmlspecialchars($r['model_name']) ?></a><?php if (!empty($ng[$r['id']])): ?> <span style="color:#c0392b;font-weight:600;">(<?= $ng[$r['id']] ?> NG)</span><?php endif; ?><?php endforeach; ?>
+                <?php foreach ($list as $i => $r): ?><?= $i ? ', ' : '' ?><a href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>" title="Buka model ini" style="color:inherit;text-decoration:none;font-weight:600;"><?= htmlspecialchars($r['model_name']) ?></a><?php if (!empty($ng[$r['id']])): ?> <span style="color:#c0392b;font-weight:600;">(<?= $ng[$r['id']] ?> NG)</span><?php endif; ?><?php endforeach; ?>
                 <?php if ($checkers): ?> &middot; Checker <?= htmlspecialchars(implode(', ', $checkers)) ?><?php endif; ?>
             </div>
         </div>
@@ -119,8 +121,10 @@ $export_route = 'fopump_check_list.php'; $export_dept = $department_id; $export_
         <?php else: ?>
             <span class="cs-status cs-status-submitted">All OK</span>
         <?php endif; ?>
-        <span class="signoff-badge <?= $allDone ? 'done' : 'waiting' ?>"><?= $allDone ? 'Selesai' : 'Dalam proses' ?></span>
-        <a href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($day) ?>" class="cs-view-btn">Lihat &rarr;</a>
+        <span class="signoff-badge <?= $allDone ? 'done' : 'waiting' ?>"><?= $allDone ? 'Selesai' : 'Menunggu Foreman' ?></span>
+        <?php $dayUrl = cs_daily_export_url($pdo, 'fopump_check_list.php', (int)$department_id, $day, 'view_fopump_check_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : '')); ?>
+        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export PDF harian tanggal ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
+        <a href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($day) ?>" class="cs-view-btn">View &rarr;</a>
     </div>
     <?php endforeach; ?>
     <?php if (!$byDay): ?><div class="empty-state">Tidak ada FO Pump Check Sheet untuk <?= $monthNames[$month] . ' ' . $year ?>.</div><?php endif; ?>
