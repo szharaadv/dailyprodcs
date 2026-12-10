@@ -446,3 +446,56 @@ body.is-resizing .app-content { transition: none !important; }
     .topbar-breadcrumb { flex-wrap: wrap; }
     .app-content { padding: 14px; }
 }
+
+/* Shared by Home (index.php) and dashboard: moved from style.css so the picker page, which loads only app.css + landing.css, can use it too. */
+/* ---------- Dashboard (today's check sheet status) ---------- */
+.ds-summary { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 22px; }
+.ds-summary-main { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-md); }
+.ds-summary-warn { background: var(--surface); }
+.ds-summary-ok { background: var(--surface); }
+.ds-summary-num { font: 700 36px Oswald, sans-serif; line-height: 1; color: var(--brand);
+    font-variant-numeric: tabular-nums; }
+.ds-summary-ok .ds-summary-num { color: var(--good); }
+.ds-summary-text { font-size: 14px; font-weight: 600; color: var(--fg-2); max-width: 240px; }
+.ds-summary-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600;
+    color: var(--warn); background: var(--warn-soft); border: 1px solid transparent;
+    padding: 7px 13px; border-radius: 999px; text-decoration: none; }
+.ds-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ds-chip:hover { border-color: var(--warn); }
+
+.ds-group { margin-bottom: 18px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ds-group-title { font: 600 12px Inter, sans-serif; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--fg-2); margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ds-list { display: flex; flex-direction: column; }
+.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--line);
+    text-decoration: none; transition: background .13s; }
+.ds-row:last-child { border-bottom: 0; }
+.ds-row:hover { background: var(--surface-2); }
+.ds-row-missing { box-shadow: inset 3px 0 0 var(--warn); }
+.ds-row-filled { box-shadow: inset 3px 0 0 var(--good); }
+.ds-row-optional { box-shadow: inset 3px 0 0 var(--brand); }
+.ds-row-off { box-shadow: inset 3px 0 0 var(--line-strong); }
+.ds-row-name { font-weight: 600; font-size: 14px; color: var(--fg); }
+.ds-row-grp { font-size: 11px; font-weight: 600; color: var(--brand); background: var(--brand-soft); padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+.ds-row-freq { font-size: 12px; color: var(--fg-3); margin-top: 2px; }
+.ds-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
+    padding: 5px 11px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+.ds-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ds-pill-missing { background: var(--warn-soft); color: var(--warn); }
+.ds-pill-filled { background: var(--good-soft); color: var(--good); }
+.ds-pill-optional { background: var(--brand-soft); color: var(--brand); }
+.ds-pill-off { background: var(--line); color: var(--fg-3); }
+.ds-home { margin-top: 34px; }
+.ds-home-head { font: 600 20px Oswald, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: var(--fg); margin: 0 0 4px; }
+.ds-home-sub { font-size: 13px; color: var(--fg-3); margin: 0 0 16px; }
+/* Home: keep the "N not filled today" summary + chips pinned while the list scrolls. */
+.ds-home .ds-summary {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg); margin: 0 -8px 22px; padding: 12px 8px;
+    border-bottom: 1px solid transparent;
+}
+.ds-home .ds-summary.is-stuck { border-bottom-color: var(--line); box-shadow: 0 6px 12px -10px rgba(0,0,0,.25); }

@@ -27,7 +27,11 @@ $fopump_dept = $pdo->query(
 // group, which has its own card) and for FO Pump on its own.
 $deptSummary = [];
 $fopumpSummary = ['total' => 0, 'missing' => 0];
-foreach (dashboard_sections($pdo) as $s) {
+$allSections = dashboard_sections($pdo);
+// The status list under the cards shows only sheets this person may open.
+$sections = array_values(array_filter($allSections, fn($s) =>
+    can_access_unit((int) $s['department_id'], $s['group_label'] === 'FO Pump' ? 'FO Pump' : null)));
+foreach ($allSections as $s) {
     if ($s['group_label'] === 'FO Pump') {
         $fopumpSummary['total']++;
         if ($s['state'] === 'missing') $fopumpSummary['missing']++;
@@ -108,6 +112,23 @@ $firstName = preg_split('/\s+/', trim($me['name']))[0] ?? '';
             <div class="pk-empty"><?= is_admin() ? 'No departments yet.' : 'You haven\'t been assigned to any department yet. Please contact an admin.' ?></div>
         <?php endif; ?>
     </div>
+
+    <?php if ($sections): ?>
+    <div class="ds-home">
+        <h2 class="ds-home-head">Today's Status</h2>
+        <p class="ds-home-sub"><?= htmlspecialchars(date('l, d M Y')) ?> &middot; click a check sheet to open it</p>
+        <?php require __DIR__ . '/includes/today_status.php'; ?>
+    </div>
+    <script>
+    // Add a soft divider once the summary is pinned at the top.
+    (function () {
+        const bar = document.querySelector('.ds-home .ds-summary');
+        if (!bar) return;
+        const onScroll = () => bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= 0 && window.scrollY > 0);
+        window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    })();
+    </script>
+    <?php endif; ?>
 </div>
 </body>
 </html>
