@@ -1814,3 +1814,46 @@ button.jig-ref-thumb:hover { border-color: var(--brand); }
 }
 
 .fopump-check-input.val-ng { border-color: #c0392b; background: #fdecea; color: var(--brand); font-weight: 600; }
+
+/* ---------- Compact month switcher: ‹ [Month] [Year] › ---------- */
+.month-switch {
+    display: inline-flex; align-items: stretch; border: 1px solid var(--line-strong);
+    border-radius: 10px; background: var(--surface); overflow: hidden; height: 42px;
+}
+.month-switch select {
+    border: 0 !important; border-radius: 0 !important; background-color: transparent !important;
+    box-shadow: none !important; height: 100%; min-width: 0 !important; width: auto !important;
+    font-size: 15px; font-weight: 600; color: var(--fg); padding: 0 26px 0 10px !important; cursor: pointer;
+}
+.month-switch select + select { border-left: 1px solid var(--line) !important; }
+.month-switch .month-nav-btn {
+    border: 0 !important; border-radius: 0 !important; background: var(--surface-2); color: var(--brand);
+    width: 42px; padding: 0 !important; font-size: 22px; line-height: 1; font-weight: 600; cursor: pointer;
+}
+.month-switch .month-nav-btn:hover { background: var(--brand-soft); }
+.month-switch .month-nav-btn:first-child { border-right: 1px solid var(--line) !important; }
+.month-switch .month-nav-btn:last-child { border-left: 1px solid var(--line) !important; }
+
+/* ---------- Grids: easier to read, today stands out ---------- */
+.grid-legend.grid-legend-top { margin: 0 2px 10px; font-size: 12.5px; }
+.bakeoven-table { font-size: 13px; }
+.bakeoven-table thead th { font-size: 13px; }
+.temp-input { width: 50px; font-size: 13.5px; }
+.washing-table thead th { font-size: 12.5px; }
+.washing-table tbody td { font-size: 14px; }
+.washing-table input, .washing-table select { font-size: 14px; }
+.jig-table, .threes3t-table { font-size: 13.5px; }
+
+.checksheet-card th.is-today-col {
+    background: var(--brand-ink) !important; color: #fff;
+    box-shadow: inset 0 -3px 0 #f4c06a;
+}
+.checksheet-card td.is-today-col { background: #fff7e6 !important; box-shadow: inset 2px 0 0 #f4c06a, inset -2px 0 0 #f4c06a; }
+.checksheet-card tr.is-today-row > td { background: #fff7e6 !important; }
+.checksheet-card tr.is-today-row > td:first-child { box-shadow: inset 4px 0 0 #e0a43a; font-weight: 700; }
+.month-switch { width: max-content; max-width: 100%; }
+.checksheet-card tr.is-today-row input:not(:disabled), .checksheet-card tr.is-today-row select:not(:disabled) { border-color: #e0a43a; background-color: #fffdf7; }
+.checksheet-card td.is-today-col input:not(:disabled) { border-color: #e0a43a; }
+/* The switcher needs ~270px; let it span two grid tracks when the row is tight. */
+.form-grid-top .month-switch-block { grid-column: span 2; min-width: 270px; }
+.month-switch select { flex-shrink: 0; }

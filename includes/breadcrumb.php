@@ -15,12 +15,12 @@ function build_checksheet_breadcrumb(PDO $pdo, array $department, string $curren
     // A grouped section (e.g. FO Pump) is its own top-level card on the landing
     // and hidden from the department's section list, so its breadcrumb reads
     // "FO Pump › Sheet" — not the department it technically belongs to — with
-    // both crumbs leading back to that group's own sheet picker.
+    // the group crumb leading to that group's own sheet picker.
     if ($group !== '') {
         $groupHref = 'select_group.php?department_id=' . $department['id'] . '&group=' . urlencode($group);
-        $crumbs[] = ['label' => $group, 'href' => $groupHref, 'title' => 'Change ' . $group . ' check sheet'];
+        $crumbs[] = ['label' => $group, 'href' => $groupHref, 'title' => 'Check sheet lain di ' . $group];
         if ($current) {
-            $crumbs[] = ['label' => $current['name'], 'href' => $groupHref, 'title' => 'Change ' . $group . ' check sheet'];
+            $crumbs[] = ['label' => $current['name'], 'href' => null]; // this page
         }
         return $crumbs;
     }
@@ -28,8 +28,10 @@ function build_checksheet_breadcrumb(PDO $pdo, array $department, string $curren
     // Ungrouped: Department [ › Section ].
     $crumbs[] = [
         'label' => $department['name'],
-        'href'  => 'index.php',
-        'title' => 'Change Department',
+        // The department crumb opens that department's check sheet list; the Home
+        // button (left) is the one that goes back to all departments.
+        'href'  => 'select_section.php?department_id=' . $department['id'],
+        'title' => 'Check sheet lain di ' . $department['name'],
     ];
 
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM m_checksheet_section WHERE department_id = ? AND is_active = 1');
@@ -37,8 +39,7 @@ function build_checksheet_breadcrumb(PDO $pdo, array $department, string $curren
     if ((int)$stmt->fetchColumn() > 1 && $current) {
         $crumbs[] = [
             'label' => $current['name'],
-            'href'  => 'select_section.php?department_id=' . $department['id'],
-            'title' => 'Change Section',
+            'href'  => null, // this page
         ];
     }
 

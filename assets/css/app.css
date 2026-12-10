@@ -499,3 +499,18 @@ body.is-resizing .app-content { transition: none !important; }
     border-bottom: 1px solid transparent;
 }
 .ds-home .ds-summary.is-stuck { border-bottom-color: var(--line); box-shadow: 0 6px 12px -10px rgba(0,0,0,.25); }
+/* The page you're on: plain text, not a link (only the crumbs before it navigate). */
+.topbar-breadcrumb .crumb-current { color: var(--fg-2); cursor: default; }
+.topbar-breadcrumb .crumb-current:hover { background: none; }
+
+/* ---------- Modern check sheet header (pages with a breadcrumb) ---------- */
+.topbar-titleblock { min-width: 0; }
+.topbar-breadcrumb-above { margin: 0 0 2px; gap: 2px; }
+.topbar-breadcrumb-above .crumb { font-size: 12.5px; padding: 1px 6px; margin-left: -6px; }
+.topbar-breadcrumb-above .crumb-sep { margin: 0 4px 0 -2px; }
+.topbar-breadcrumb-above .crumb-kind { font-size: 12.5px; font-weight: 500; color: var(--fg-3); }
+.app-topbar h1.topbar-title {
+    font: 700 22px/1.2 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: -.01em;
+    margin: 0; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
