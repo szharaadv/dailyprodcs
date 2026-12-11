@@ -43,11 +43,24 @@ function rowHtml(no, l) {
         <td class="fopump-no">${no}</td>
         <td><input type="text" class="fopump-model pprod-model" data-field="model" data-no="${no}" value="${escapeHtml(l.model ?? '')}"></td>
         ${CATS.map((c) => qtyCell(c, no, l[c])).join('')}
-        <td><input type="text" class="pprod-note" data-field="keterangan" data-no="${no}" value="${escapeHtml(l.keterangan ?? '')}"></td>
+        ${no === 1 ? remarksCellHtml() : ''}
     </tr>`;
 }
 
-function renderRows(lines) {
+// Remarks: ONE free-text box beside all rows (like the paper form). Every
+// Enter starts a new "- " point, so separate notes stay easy to read.
+let remarksText = '';
+const REMARKS_PH = '- Tulis catatan. Tekan Enter untuk poin berikutnya.';
+
+function remarksCellHtml() {
+    return `<td class="pprod-remarks-cell" rowspan="${rowCount}"><textarea id="pprod-remarks" class="pprod-remarks" placeholder="${REMARKS_PH}">${escapeHtml(remarksText)}</textarea></td>`;
+}
+
+function remarksBox() { return document.getElementById('pprod-remarks'); }
+
+function renderRows(lines, remarks) {
+    if (remarks !== undefined) remarksText = remarks || '';
+    else if (remarksBox()) remarksText = remarksBox().value;
     const byNo = {};
     (lines || []).forEach((l) => { byNo[l.line_no] = l; });
 
@@ -65,6 +78,8 @@ function addRow() {
     rowCount += 1;
     tbody.insertAdjacentHTML('beforeend', rowHtml(rowCount, null));
     const newRow = tbody.lastElementChild;
+    const cell = tbody.querySelector('.pprod-remarks-cell');
+    if (cell) cell.rowSpan = rowCount;
     newRow.querySelectorAll('.pprod-model').forEach((el) => turnIntoCombo(el, modelOptions, { allowCustom: true }));
 }
 
@@ -128,7 +143,7 @@ async function loadContext() {
     shiftSelect.value = header?.shift_id ?? '';
     employeeInput.value = header?.employee_count ?? '';
 
-    renderRows(data.lines);
+    renderRows(data.lines, header?.remarks ?? '');
     renderFoot();
     updateTotals();
 
@@ -160,7 +175,6 @@ function buildPayload(status) {
         const line = {
             line_no: no,
             model: tbody.querySelector(`[data-field="model"][data-no="${no}"]`).value.trim(),
-            keterangan: tbody.querySelector(`[data-field="keterangan"][data-no="${no}"]`).value.trim(),
         };
         CATS.forEach((c) => {
             line[c] = tbody.querySelector(`.pprod-qty[data-cat="${c}"][data-no="${no}"]`).value;
@@ -176,6 +190,7 @@ function buildPayload(status) {
         shift_id: shiftSelect.value,
         employee_count: employeeInput.value,
         lines,
+        remarks: remarksBox() ? remarksBox().value : '',
     };
 }
 
@@ -184,9 +199,9 @@ function buildPayload(status) {
 // form and clicking around (or picking a worker/shift) must never create a
 // blank draft — so autosave is skipped until real line data exists.
 function hasLineContent(payload) {
+    if (String(payload.remarks || '').replace(/^-\s*/gm, '').trim() !== '') return true;
     return payload.lines.some((l) =>
         (l.model && l.model !== '') ||
-        (l.keterangan && l.keterangan !== '') ||
         CATS.some((c) => String(l[c] ?? '').trim() !== '')
     );
 }
@@ -195,7 +210,7 @@ async function save(status, silent = false) {
     const payload = buildPayload(status);
     // Never let a background autosave persist an empty form as a draft.
     if (silent && !hasLineContent(payload)) return false;
-    if (!silent) statusLabel.textContent = 'Saving...';
+    if (!silent) statusLabel.textContent = 'Menyimpan…';
     const res = await fetch('ajax/save_painting_prod.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -233,3 +248,33 @@ document.getElementById('btn-submit').addEventListener('click', () => {
 if (window.initAutosaveDraft) initAutosaveDraft({ save: () => save('draft', true) });
 
 loadContext();
+
+// Remarks bullets: start with "- ", and every Enter adds a new "- " point.
+tbody.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (t.id !== 'pprod-remarks' || t.value !== '') return;
+    t.value = '- ';
+    t.setSelectionRange(2, 2);
+});
+tbody.addEventListener('focusout', (e) => {
+    const t = e.target;
+    if (t.id === 'pprod-remarks' && /^[-\s]*$/.test(t.value)) t.value = '';
+});
+tbody.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t.id !== 'pprod-remarks' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    // First point typed without its dash (e.g. pasted text): add it.
+    if (t.value !== '' && !/^\s*-/.test(t.value)) {
+        const s0 = t.selectionStart, e0 = t.selectionEnd;
+        t.value = '- ' + t.value;
+        t.setSelectionRange(s0 + 2, e0 + 2);
+    }
+    const a = t.selectionStart, b = t.selectionEnd;
+    const lineStart = t.value.lastIndexOf('\n', a - 1) + 1;
+    // Enter on an empty "- " point just ends the list there (no extra dash).
+    if (t.value.slice(lineStart, a).trim() === '-' && a === b) return;
+    t.value = t.value.slice(0, a) + '\n- ' + t.value.slice(b);
+    t.setSelectionRange(a + 3, a + 3);
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+});

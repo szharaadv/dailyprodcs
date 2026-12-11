@@ -134,7 +134,7 @@ function buildPayload(status) {
 }
 
 async function saveChecksheet(status, silent = false) {
-    if (!silent) statusLabel.textContent = 'Saving...';
+    if (!silent) statusLabel.textContent = 'Menyimpan…';
     const payload = buildPayload(status);
 
     const res = await fetch('ajax/save_fopump_test.php', {
@@ -156,7 +156,7 @@ async function saveChecksheet(status, silent = false) {
     if (silent) return true;
     if (status === 'draft') {
         statusLabel.textContent = 'Editing a saved draft for this model.';
-        alert('Saved as draft.');
+        alert('Tersimpan sebagai draft.');
     } else {
         statusLabel.textContent = 'This model already has a submitted record — saving will update it.';
         alert('Checksheet submitted successfully.');

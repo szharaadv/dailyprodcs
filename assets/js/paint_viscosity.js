@@ -93,7 +93,7 @@ async function loadMonth() {
     const month = monthSelect.value;
     const year = yearSelect.value;
 
-    tbody.innerHTML = '<tr><td class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td class="empty">Memuat data…</td></tr>';
 
     const [res, holidays] = await Promise.all([
         fetch(`ajax/get_paint_viscosity_month.php?department_id=${DEPARTMENT_ID}&month=${month}&year=${year}`),

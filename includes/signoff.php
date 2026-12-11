@@ -11,49 +11,143 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/calendar_lib.php';
 
 /**
- * Why a monthly sheet can't get its Supervisor approval yet, or null when it can.
- * Washing is checked day by day (Checker = Foreman, Control = Supervisor per row),
- * so the month's "Disetujui oleh" may only be signed once EVERY working day of
- * that month is fully filled — or marked "tidak ada pengerjaan". Days still to
- * come count as unfilled, so the running month can't be approved early.
+ * How complete a monthly sheet is, for the Supervisor gate and the status bar
+ * above the grid. Returns null for types that aren't gated.
+ *   unit     'hari' (working days) or 'minggu' (3S-3T weeks)
+ *   total    working days / weeks that need filling (exempt days excluded)
+ *   done     how many of those are fully filled
+ *   missed   unfilled ones that are already past (or today)
+ *   upcoming unfilled ones still to come
+ * Rules per type:
+ *   washing         — 4 values + Checker + Control per working day
+ *   paint_viscosity — every active item per working day
+ *   bakeoven        — every active check time per working day
+ *   3s3t            — every active item for every week of the month (OK/NG)
+ * $headerId may be 0 (month not started yet): then nothing is filled.
  */
-function signoff_month_blocker(PDO $pdo, string $type, int $headerId): ?string
+function signoff_month_progress(PDO $pdo, string $type, int $headerId, ?array $key = null): ?array
 {
-    if ($type !== 'washing') return null;
+    $today = date('Y-m-d');
+    $out = ['unit' => 'hari', 'total' => 0, 'done' => 0, 'missed' => [], 'upcoming' => []];
 
-    $h = $pdo->prepare('SELECT department_id, month, year FROM t_washing_header WHERE id = ?');
-    $h->execute([$headerId]);
-    $h = $h->fetch();
-    if (!$h) return 'Data tidak ditemukan.';
+    $headers = [
+        'washing'         => 'SELECT department_id, month, year, 0 AS ref_id FROM t_washing_header WHERE id = ?',
+        'paint_viscosity' => 'SELECT department_id, month, year, 0 AS ref_id FROM t_paint_viscosity_header WHERE id = ?',
+        'bakeoven'        => 'SELECT b.department_id, h.month, h.year, h.bakeoven_id AS ref_id FROM t_bakeoven_header h
+                              JOIN m_bakeoven b ON b.id = h.bakeoven_id WHERE h.id = ?',
+        '3s3t'            => 'SELECT department_id, month, year, 0 AS ref_id FROM t_3s3t_header WHERE id = ?',
+    ];
+    if (!isset($headers[$type])) return null;
+    if ($headerId > 0) {
+        $h = $pdo->prepare($headers[$type]);
+        $h->execute([$headerId]);
+        $h = $h->fetch();
+    } else {
+        $h = $key; // ['department_id','month','year','ref_id'] of a month with no header yet
+    }
+    if (!$h) return null;
 
     $first = sprintf('%04d-%02d-01', $h['year'], $h['month']);
     $last  = date('Y-m-t', strtotime($first));
 
-    $d = $pdo->prepare(
-        "SELECT day FROM t_washing_detail
-         WHERE header_id = ?
-           AND COALESCE(ganti_air, '') <> '' AND COALESCE(temperatur_air, '') <> ''
-           AND COALESCE(penambahan_gildaon, '') <> '' AND COALESCE(total_acid, '') <> ''
-           AND checker_id IS NOT NULL AND control_id IS NOT NULL"
-    );
-    $d->execute([$headerId]);
-    $done = array_flip(array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN)));
+    if ($type === '3s3t') {
+        $out['unit'] = 'minggu';
+        $weeks = (int)ceil((int)date('t', strtotime($first)) / 7);
+        $items = $pdo->prepare('SELECT id FROM m_3s3t_item WHERE department_id = ? AND is_active = 1');
+        $items->execute([$h['department_id']]);
+        $items = $items->fetchAll(PDO::FETCH_COLUMN);
+        $byItem = [];
+        if ($headerId > 0) {
+            $rows = $pdo->prepare('SELECT * FROM t_3s3t_detail WHERE header_id = ?');
+            $rows->execute([$headerId]);
+            foreach ($rows as $r) $byItem[$r['item_id']] = $r;
+        }
+        $curMonth = date('Y-m') === substr($first, 0, 7);
+        $curWeek  = (int)ceil((int)date('j') / 7);
+        for ($w = 1; $w <= $weeks; $w++) {
+            $out['total']++;
+            $full = (bool)$items;
+            foreach ($items as $it) {
+                if ((string)($byItem[$it]["week$w"] ?? '') === '') { $full = false; break; }
+            }
+            if ($full) { $out['done']++; continue; }
+            $future = $first > $today || ($curMonth && $w >= $curWeek); // this week is still open
+            $out[$future ? 'upcoming' : 'missed'][] = $w;
+        }
+        return $out;
+    }
+
+    // Day-based sheets: how many "slots" a day needs, and which days have them all.
+    $need = 1;
+    if ($type === 'paint_viscosity') {
+        $q = $pdo->prepare('SELECT COUNT(*) FROM m_paint_viscosity_item WHERE department_id = ? AND is_active = 1');
+        $q->execute([$h['department_id']]);
+        $need = (int)$q->fetchColumn();
+        $doneSql = "SELECT d.day, COUNT(DISTINCT d.item_id) AS n FROM t_paint_viscosity_detail d
+                    JOIN m_paint_viscosity_item i ON i.id = d.item_id AND i.is_active = 1
+                    WHERE d.header_id = ? AND COALESCE(d.actual_result, '') <> '' GROUP BY d.day";
+    } elseif ($type === 'bakeoven') {
+        $q = $pdo->prepare('SELECT COUNT(*) FROM m_bakeoven_time WHERE bakeoven_id = ? AND is_active = 1');
+        $q->execute([$h['ref_id']]);
+        $need = (int)$q->fetchColumn();
+        $doneSql = "SELECT d.day, COUNT(DISTINCT d.time_id) AS n FROM t_bakeoven_detail d
+                    JOIN m_bakeoven_time t ON t.id = d.time_id AND t.is_active = 1
+                    WHERE d.header_id = ? AND COALESCE(d.actual_temp, '') <> '' GROUP BY d.day";
+    } else {
+        $doneSql = "SELECT day, 1 AS n FROM t_washing_detail
+                    WHERE header_id = ?
+                      AND COALESCE(ganti_air, '') <> '' AND COALESCE(temperatur_air, '') <> ''
+                      AND COALESCE(penambahan_gildaon, '') <> '' AND COALESCE(total_acid, '') <> ''
+                      AND checker_id IS NOT NULL AND control_id IS NOT NULL";
+    }
+    if ($need === 0) return $out; // nothing set up to fill
+
+    $done = [];
+    if ($headerId > 0) {
+        $d = $pdo->prepare($doneSql);
+        $d->execute([$headerId]);
+        foreach ($d as $r) if ((int)$r['n'] >= $need) $done[(int)$r['day']] = true;
+    }
 
     // Days marked "tidak ada pengerjaan" don't need filling.
     $exempt = [];
     try {
-        $e = $pdo->prepare("SELECT tanggal FROM t_missing_exempt WHERE scope = 'washing' AND department_id = ? AND tanggal BETWEEN ? AND ?");
-        $e->execute([(int)$h['department_id'], $first, $last]);
+        $e = $pdo->prepare('SELECT tanggal FROM t_missing_exempt WHERE scope = ? AND department_id = ? AND ref_id IN (0, ?) AND tanggal BETWEEN ? AND ?');
+        $e->execute([$type, (int)$h['department_id'], (int)$h['ref_id'], $first, $last]);
         $exempt = array_flip($e->fetchAll(PDO::FETCH_COLUMN));
     } catch (PDOException $ex) { /* table not migrated yet */ }
 
-    $missing = [];
     foreach (get_working_days($pdo, $first, $last) as $wd) {
-        if (!isset($done[(int)substr($wd, 8, 2)]) && !isset($exempt[$wd])) $missing[] = (int)substr($wd, 8, 2);
+        if (isset($exempt[$wd])) continue;
+        $out['total']++;
+        $day = (int)substr($wd, 8, 2);
+        if (isset($done[$day])) { $out['done']++; continue; }
+        $out[$wd >= $today ? 'upcoming' : 'missed'][] = $day; // today isn't "missed" yet
     }
+    return $out;
+}
+
+/**
+ * Why a monthly sheet can't get its Supervisor approval yet, or null when it can:
+ * every working day (or week, for 3S-3T) of the month must be fully filled — or
+ * marked "tidak ada pengerjaan". Days still to come count as unfilled, so the
+ * running month can't be approved early. Other types are never blocked.
+ */
+function signoff_month_blocker(PDO $pdo, string $type, int $headerId): ?string
+{
+    $p = signoff_month_progress($pdo, $type, $headerId);
+    if ($p === null) return null;
+    $missing = array_merge($p['missed'], $p['upcoming']);
     if (!$missing) return null;
     $list = count($missing) > 8 ? implode(', ', array_slice($missing, 0, 8)) . ', …' : implode(', ', $missing);
-    return 'Belum bisa di-approve: ' . count($missing) . ' hari kerja belum lengkap (tgl ' . $list . ').';
+    $what = $p['unit'] === 'minggu' ? 'minggu belum lengkap (minggu ' : 'hari kerja belum lengkap (tgl ';
+    return 'Belum bisa di-approve Supervisor: ' . count($missing) . " $what$list).";
+}
+
+/** The sheet types that use signoff_month_blocker(). */
+function signoff_month_gated_types(): array
+{
+    return ['washing', 'paint_viscosity', 'bakeoven', '3s3t'];
 }
 
 /**
@@ -259,7 +353,7 @@ function signoff_pending_count(PDO $pdo, ?string $role, ?string $onlyType = null
         }
         $cond = _signoff_pending_where_type($cfg, $type, $role, $cfg['period'] ?? 'daily');
         if ($cond === null) continue; // nothing pending for this role on this type
-        if ($type === 'washing') {
+        if (in_array($type, signoff_month_gated_types(), true)) {
             // Only months that are complete can be approved (see signoff_month_blocker).
             $ids = $pdo->query(
                 "SELECT h.id FROM {$cfg['table']} h {$cfg['join']} WHERE " . _signoff_period_where($cfg) . " AND $cond$deptCond"

@@ -72,7 +72,7 @@ $labelOf = fn($it) => trim(($it['process_name'] ?? '') . ' / ' . $it['product_na
 $signs = signoff_footer_recorded_html($pdo, 't_paint_viscosity_header', [
     ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
     ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
-], (int)($hdr['id'] ?? 0));
+], (int)($hdr['id'] ?? 0), 'paint_viscosity');
 
 if ($isDaily) {
     $rowsHtml = ''; $n = 0;

@@ -69,7 +69,7 @@ foreach ($ovens as $ov) {
     $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_bakeoven_header', [
         ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
         ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
-    ], (int)$hdr['id']) : '';
+    ], (int)$hdr['id'], 'bakeoven') : '';
 
     if ($isDaily) {
         $rowsHtml = ''; $n = 0;

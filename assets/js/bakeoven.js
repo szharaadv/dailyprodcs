@@ -115,7 +115,7 @@ async function loadMonth() {
     const month = monthSelect.value;
     const year = yearSelect.value;
 
-    tbody.innerHTML = '<tr><td class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td class="empty">Memuat data…</td></tr>';
     if (!ovenId) {
         tableHead.innerHTML = '<th class="bo-corner-cell"><span class="bo-corner-text">Waktu<br>Pengecekan</span></th>';
         tbody.innerHTML = '<tr><td class="empty">No ovens set up for this department yet.</td></tr>';

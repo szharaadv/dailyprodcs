@@ -75,7 +75,7 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Month</label>
+            <label>Bulan</label>
             <div class="static-value"><?= htmlspecialchars($month_label) ?></div>
             <input type="hidden" id="f_month" value="<?= $selected_month ?>">
             <input type="hidden" id="f_year" value="<?= $selected_year ?>">
@@ -88,7 +88,7 @@ require __DIR__ . '/includes/app_top.php';
 
     <div class="fopump-check-toolbar">
         <button type="button" class="btn btn-secondary" id="btn-add-row">+ Add Row</button>
-        <span class="import-hint">Add one row per reject occurrence during the month.</span>
+        <span class="import-hint">Tambahkan satu baris untuk setiap kejadian reject selama bulan ini.</span>
     </div>
 
     <!-- data-optional: a reject log — a month may have no rejects at all, and
@@ -106,7 +106,7 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="fopump-reject-tbody">
-                <tr><td colspan="5" class="empty">Loading data...</td></tr>
+                <tr><td colspan="5" class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>

@@ -55,10 +55,12 @@ $sq = $pdo->prepare(
      LEFT JOIN m_user sv ON sv.id = h.supervisor_id
      WHERE h.id = ?"
 );
-$signsOf = function (int $hid) use ($sq): string {
+$signsOf = function (int $hid) use ($sq, $pdo): string {
     $sq->execute([$hid]);
     $s = $sq->fetch() ?: [];
     $approver = !empty($s['supervisor_at']) ? ($s['sv_name'] ?? null) : ($s['pic_name'] ?? null);
+    // Not every week of the month is filled yet → no Supervisor approval.
+    if (signoff_month_blocker($pdo, '3s3t', $hid) !== null) $approver = null;
     return _signoff_cells_html([
         ['title' => 'Diperiksa oleh', 'role' => $s['op_title'] ?: 'Operator', 'name' => $s['op_name'] ?? null,
          'at' => !empty($s['op_name']) ? ($s['checker_at'] ?: $s['created_at']) : null],

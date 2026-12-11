@@ -172,7 +172,7 @@ async function save(status, silent = false) {
         [l.production_model, l.production_qty, l.assembly_model,
          l.assembly_qty, l.export_model, l.export_qty]
             .some(v => v != null && String(v).trim() !== ''))) return false;
-    if (!silent) statusLabel.textContent = 'Saving...';
+    if (!silent) statusLabel.textContent = 'Menyimpan…';
     const res = await fetch('ajax/save_fopump.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

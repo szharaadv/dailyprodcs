@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../includes/painting_prod_remarks.php';
 header('Content-Type: application/json');
 
 $pdo = get_db();
@@ -20,6 +21,7 @@ if ($header) {
     $stmt = $pdo->prepare('SELECT * FROM t_painting_prod_line WHERE header_id = ? ORDER BY line_no');
     $stmt->execute([$header['id']]);
     $lines = $stmt->fetchAll();
+    $header['remarks'] = pprod_remarks($header, $lines);
 }
 
 // Cumulative totals for every day strictly BEFORE this date within the same

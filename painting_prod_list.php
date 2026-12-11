@@ -128,15 +128,15 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Day</label>
+            <label>Hari</label>
             <input type="text" id="f_hari" readonly value="">
         </div>
         <div class="field-block">
-            <label>Date</label>
+            <label>Tanggal</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" <?php if ($is_admin_user): ?>data-plain<?php else: ?>min="<?= date('Y-m-d') ?>"<?php endif; ?>>
         </div>
         <div class="field-block">
-            <label>Checked By</label>
+            <label>Diperiksa oleh</label>
             <select id="f_pekerja">
                 <option value="">—</option>
                 <?php foreach ($workers as $w): ?>
@@ -154,8 +154,8 @@ require __DIR__ . '/includes/app_top.php';
             </select>
         </div>
         <div class="field-block">
-            <label>Employee</label>
-            <input type="number" id="f_employee" min="0" placeholder="Count">
+            <label>Karyawan</label>
+            <input type="number" id="f_employee" min="0" placeholder="Jumlah">
         </div>
     </div>
 

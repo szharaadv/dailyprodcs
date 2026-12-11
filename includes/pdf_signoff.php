@@ -171,8 +171,10 @@ function _signoff_cells_html(array $items): string
  *
  *   $chain: ordered [ ['col' => 'foreman_id', 'title' => 'Diperiksa oleh', 'role' => 'Foreman'], ... ]
  */
-function signoff_footer_recorded_html(PDO $pdo, string $table, array $chain, int $headerId): string
+function signoff_footer_recorded_html(PDO $pdo, string $table, array $chain, int $headerId, ?string $gateType = null): string
 {
+    // A month that is not fully filled yet has no valid Supervisor approval.
+    $blocked = $gateType !== null && $headerId > 0 && signoff_month_blocker($pdo, $gateType, $headerId) !== null;
     $row = [];
     if ($headerId > 0 && $chain) {
         $selects = ['h.created_at'];
@@ -192,6 +194,7 @@ function signoff_footer_recorded_html(PDO $pdo, string $table, array $chain, int
     $items = [];
     foreach ($chain as $i => $c) {
         $name = $row['name' . $i] ?? null;
+        if ($blocked && $c['col'] === 'supervisor_id') $name = null;
         $items[] = [
             'title' => $c['title'],
             'role'  => $c['role'],

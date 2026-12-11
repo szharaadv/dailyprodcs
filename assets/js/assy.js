@@ -121,7 +121,7 @@ function escapeHtml(str) {
 }
 
 async function loadItems() {
-    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">Loading data...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">Memuat data…</td></tr>`;
     const modelId = modelResolver.getValue();
     if (!modelId) {
         tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">No models set up for this department yet.</td></tr>`;
@@ -212,7 +212,7 @@ async function saveChecksheet(status, silent = false) {
     if (status === 'draft') {
         currentDraftId = data.header_id;
         if (silent) return true;
-        alert('Saved as draft. You can continue it later from the My Drafts menu.');
+        alert('Tersimpan sebagai draft. Bisa dilanjutkan nanti dari menu My Drafts.');
     } else {
         if (window.stopAutosaveDraft) stopAutosaveDraft();
         alert(reviseMode ? 'Revisi tersimpan.' : 'Checksheet submitted successfully.');
@@ -242,3 +242,23 @@ document.querySelector('.checksheet-card')?.addEventListener('keydown', (e) => {
 if (!reviseMode && window.initAutosaveDraft) initAutosaveDraft({ save: () => saveChecksheet('draft', true) });
 
 loadItems();
+
+// "6 dari 24 item terisi · 2 NG" beside the buttons. Counts only items that
+// need an Actual Result (blocked / N/A rows are left out).
+function updateProgress() {
+    const bar = document.getElementById('progress-bar-fill');
+    const label = document.getElementById('progress-label');
+    if (!bar || !label) return;
+    const inputs = [...tbody.querySelectorAll('.actual-input[data-field="actual"]:not([readonly])')];
+    const total = inputs.length;
+    const filled = inputs.filter((el) => el.value.trim() !== '').length;
+    const ng = inputs.filter((el) => el.classList.contains('val-ng')).length;
+    label.innerHTML = total
+        ? `${filled} dari ${total} item terisi` + (ng ? ` · <span class="progress-ng">${ng} NG</span>` : '')
+        : 'Tidak ada item untuk diisi';
+    bar.style.width = total ? `${Math.round((filled / total) * 100)}%` : '0%';
+    bar.classList.toggle('is-done', total > 0 && filled === total);
+}
+tbody.addEventListener('input', () => setTimeout(updateProgress, 0));
+new MutationObserver(() => setTimeout(updateProgress, 0)).observe(tbody, { childList: true });
+updateProgress();

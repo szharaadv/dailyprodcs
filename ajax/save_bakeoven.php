@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/calendar_lib.php';
 require_once __DIR__ . '/../includes/edit_requests.php';
+require_once __DIR__ . '/../includes/signoff.php';
 header('Content-Type: application/json');
 
 $pdo = get_db();
@@ -51,6 +52,12 @@ if (isset($input['field'])) {
         $value = $value !== '' ? $value : null;
     } else {
         $value = $value !== '' ? (int)$value : null;
+    }
+    // Supervisor may only sign once every working day of the month is filled.
+    if ($field === 'supervisor_id' && $value !== null && ($why = signoff_month_blocker($pdo, 'bakeoven', $header_id)) !== null) {
+        http_response_code(409);
+        echo json_encode(['error' => $why]);
+        exit;
     }
     $stmt = $pdo->prepare("UPDATE t_bakeoven_header SET `$field` = ? WHERE id = ?");
     $stmt->execute([$value, $header_id]);

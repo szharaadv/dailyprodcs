@@ -156,14 +156,14 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Date</label>
+            <label>Tanggal</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly
                    value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
         </div>
 
         <div class="field-block">
             <label>Model</label>
-            <input type="text" id="f_model" placeholder="Search model..." value="<?= htmlspecialchars($selected_model_name) ?>">
+            <input type="text" id="f_model" placeholder="Cari model…" value="<?= htmlspecialchars($selected_model_name) ?>">
         </div>
 
         <?php render_checker_field('Checker'); ?>
@@ -213,12 +213,14 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="assy-tbody">
-                <tr><td colspan="<?= $revise_mode ? 7 : 6 ?>" class="empty">Loading data...</td></tr>
+                <tr><td colspan="<?= $revise_mode ? 7 : 6 ?>" class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>
 
     <div class="actions">
+        <div class="progress-label" id="progress-label">Memuat…</div>
+        <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
         <?php if (!$revise_mode): ?>
         <button type="button" class="btn btn-draft" id="btn-draft">Save as Draft</button>
         <?php endif; ?>

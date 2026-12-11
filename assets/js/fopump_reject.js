@@ -89,7 +89,7 @@ async function saveChecksheet(status, silent = false) {
         (payload.target != null && String(payload.target).trim() !== '') ||
         payload.lines.some(l => [l.model, l.quantity, l.remarks].some(v => v != null && String(v).trim() !== ''))
     )) return false;
-    if (!silent) statusLabel.textContent = 'Saving...';
+    if (!silent) statusLabel.textContent = 'Menyimpan…';
     const res = await fetch('ajax/save_fopump_reject.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -108,7 +108,7 @@ async function saveChecksheet(status, silent = false) {
     currentHeaderId = data.header_id;
     if (silent) return true;
     if (status === 'draft') {
-        alert('Saved as draft. You can continue it later from the My Drafts menu.');
+        alert('Tersimpan sebagai draft. Bisa dilanjutkan nanti dari menu My Drafts.');
         statusLabel.textContent = 'Editing a saved draft for this month.';
     } else {
         if (window.stopAutosaveDraft) stopAutosaveDraft();

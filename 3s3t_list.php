@@ -75,15 +75,15 @@ require_once __DIR__ . '/includes/breadcrumb.php';
 $breadcrumb = build_checksheet_breadcrumb($pdo, $department, '3s3t_list.php');
 require __DIR__ . '/includes/app_top.php';
 
-$monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+$monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $years = range((int)date('Y') - 1, (int)date('Y') + 1);
 ?>
 
 <div class="checksheet-card">
-    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Editing a past record. Every week this month is unlocked for editing while it stays active.</div>
+    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Mode edit data lama: semua minggu di bulan ini bisa diubah selama izin edit masih aktif.</div>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Month</label>
+            <label>Bulan</label>
             <select id="f_month">
                 <?php for ($m = 1; $m <= 12; $m++): ?>
                     <option value="<?= $m ?>" <?= $m == $selected_month ? 'selected' : '' ?>><?= $monthNames[$m] ?></option>
@@ -91,7 +91,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block">
-            <label>Year</label>
+            <label>Tahun</label>
             <select id="f_year">
                 <?php foreach ($years as $y): ?>
                     <option value="<?= $y ?>" <?= $y == $selected_year ? 'selected' : '' ?>><?= $y ?></option>
@@ -134,11 +134,11 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
                 </tr>
             </thead>
             <tbody id="threes3t-tbody">
-                <tr><td colspan="11" class="empty">Loading data...</td></tr>
+                <tr><td colspan="11" class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>
-    <p class="import-hint">Tap OK / NG for each week — it saves right away, no submit button needed.</p>
+    <p class="import-hint">Pilih OK / NG untuk setiap minggu — langsung tersimpan, tanpa tombol submit.</p>
 </div>
 
 <div class="modal-overlay t3-remarks-modal" id="t3-remarks-modal" style="display:none;">
@@ -147,14 +147,14 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             <h3 id="t3-remarks-modal-title">Keterangan / Tindakan Perbaikan</h3>
             <a href="#" class="modal-close" id="t3-remarks-modal-close">&times;</a>
         </div>
-        <textarea id="t3-remarks-textarea" rows="4" placeholder="Type the finding and corrective action taken..."></textarea>
+        <textarea id="t3-remarks-textarea" rows="4" placeholder="Tulis temuan dan tindakan perbaikan yang dilakukan…"></textarea>
         <div class="t3-remarks-modal-actions">
             <button type="button" class="btn btn-secondary" id="t3-remarks-cancel">Cancel</button>
             <button type="button" class="btn" id="t3-remarks-save">Save</button>
         </div>
         <div class="t3-remarks-history">
             <div class="t3-remarks-history-title">History (previous months)</div>
-            <div class="t3-remarks-history-list" id="t3-remarks-history-list">Loading...</div>
+            <div class="t3-remarks-history-list" id="t3-remarks-history-list">Memuat…</div>
         </div>
     </div>
 </div>

@@ -27,7 +27,7 @@ function getDayInfo(day, month, year, holidays, todayStr) {
         info = (dow === 0 || dow === 6) ? { cls: 'cal-day-weekend', title: 'Weekend', blocked: true } : { cls: '', title: '', blocked: false };
     }
     if (todayStr && dateStr !== todayStr && !info.blocked) {
-        info = { ...info, blocked: true, title: info.title || (dateStr < todayStr ? 'Locked — already past' : "Can't fill ahead of today") };
+        info = { ...info, blocked: true, title: info.title || (dateStr < todayStr ? 'Terkunci — tanggal sudah lewat' : 'Belum bisa diisi sebelum harinya') };
     }
     return info;
 }

@@ -87,12 +87,12 @@ require_once __DIR__ . '/includes/breadcrumb.php';
 $breadcrumb = build_checksheet_breadcrumb($pdo, $department, 'bakeoven_list.php');
 require __DIR__ . '/includes/app_top.php';
 
-$monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+$monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $years = range((int)date('Y') - 1, (int)date('Y') + 1);
 ?>
 
 <div class="checksheet-card">
-    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Editing a past record. Every day this month is unlocked for editing while it stays active.</div>
+    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Mode edit data lama: semua hari di bulan ini bisa diubah selama izin edit masih aktif.</div>
     <div class="form-grid-top">
         <div class="field-block">
             <label>Oven</label>
@@ -104,7 +104,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block">
-            <label>Month</label>
+            <label>Bulan</label>
             <select id="f_month">
                 <?php for ($m = 1; $m <= 12; $m++): ?>
                     <option value="<?= $m ?>" <?= $m == $selected_month ? 'selected' : '' ?>><?= $monthNames[$m] ?></option>
@@ -112,7 +112,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block">
-            <label>Year</label>
+            <label>Tahun</label>
             <select id="f_year">
                 <?php foreach ($years as $y): ?>
                     <option value="<?= $y ?>" <?= $y == $selected_year ? 'selected' : '' ?>><?= $y ?></option>
@@ -127,7 +127,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </div>
         </div>
         <div class="field-block">
-            <label>Standard</label>
+            <label>Standar</label>
             <div class="static-value" id="f_standard"><?= $selectedOven ? htmlspecialchars($selectedOven['standard_min'] . '°C ~ ' . $selectedOven['standard_max'] . '°C') : '-' ?></div>
         </div>
     </div>
@@ -140,7 +140,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
                 </tr>
             </thead>
             <tbody id="bakeoven-tbody">
-                <tr><td class="empty">Loading data...</td></tr>
+                <tr><td class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>
@@ -165,14 +165,14 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block" style="flex:1 1 260px;">
-            <label>Notes</label>
+            <label>Catatan</label>
             <textarea id="f_notes" rows="2"></textarea>
         </div>
     </div>
-    <p class="import-hint">Type a temperature and click away to save — no submit button needed. Click a Paraf cell to sign with your account.</p>
+    <p class="import-hint">Ketik suhu, lalu klik di luar kotak — otomatis tersimpan, tanpa tombol submit. Klik kotak Paraf untuk tanda tangan dengan akun Anda.</p>
     <div class="grid-legend">
-        <span><i class="grid-legend-sw grid-legend-missed"></i> Missed &mdash; a working day not yet filled</span>
-        <span><i class="grid-legend-sw grid-legend-off"></i> Off day / weekend &mdash; no entry needed</span>
+        <span><i class="grid-legend-sw grid-legend-missed"></i> Terlewat &mdash; hari kerja yang belum diisi</span>
+        <span><i class="grid-legend-sw grid-legend-off"></i> Libur / akhir pekan &mdash; tidak perlu diisi</span>
     </div>
 </div>
 

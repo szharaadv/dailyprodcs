@@ -122,20 +122,20 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Date</label>
+            <label>Tanggal</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
         </div>
         <div class="field-block">
-            <label>Employee</label>
-            <input type="number" id="f_employee" min="0" placeholder="Count">
+            <label>Karyawan</label>
+            <input type="number" id="f_employee" min="0" placeholder="Jumlah">
         </div>
         <div class="field-block">
             <label>Working Time (minutes)</label>
-            <input type="number" id="f_working_time" min="0" placeholder="e.g. 480">
+            <input type="number" id="f_working_time" min="0" placeholder="mis. 480">
         </div>
         <div class="field-block">
             <label>Shift</label>
-            <input type="text" id="f_shift" placeholder="e.g. SHIFT 1, LS 1">
+            <input type="text" id="f_shift" placeholder="mis. SHIFT 1, LS 1">
         </div>
         <div class="field-block">
             <label>Operator</label>

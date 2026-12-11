@@ -52,7 +52,7 @@ function renderRows(days, rows, month, year, holidays, unlocked, exempt) {
 }
 
 async function loadMonth() {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Memuat data…</td></tr>';
     const month = monthSelect.value;
     const year = yearSelect.value;
 

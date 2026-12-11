@@ -177,7 +177,7 @@ document.getElementById('btn-add-sample').addEventListener('click', () => {
 });
 
 async function loadItems() {
-    tbody.innerHTML = '<tr><td colspan="2" class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="2" class="empty">Memuat data…</td></tr>';
     const modelId = modelEl.value;
     currentHeaderId = null;
     samples = [];
@@ -253,7 +253,7 @@ function buildPayload(status) {
 }
 
 async function saveChecksheet(status, silent = false) {
-    if (!silent) statusLabel.textContent = 'Saving...';
+    if (!silent) statusLabel.textContent = 'Menyimpan…';
     const payload = buildPayload(status);
 
     const res = await fetch('ajax/save_fopump_check.php', {

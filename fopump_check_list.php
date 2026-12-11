@@ -84,7 +84,7 @@ require __DIR__ . '/includes/app_top.php';
         </div>
         <div class="field-block">
             <label>Prod. Date Code</label>
-            <input type="text" id="f_prod_date_code" placeholder="e.g. 2024/10">
+            <input type="text" id="f_prod_date_code" placeholder="mis. 2024/10">
         </div>
         <!-- Sign-off stepper hidden on the fill form to keep it compact; the
              Checker/Foreman/Supervisor approval still runs (checker signed on
@@ -93,7 +93,7 @@ require __DIR__ . '/includes/app_top.php';
 
     <div class="fopump-check-toolbar">
         <button type="button" class="btn btn-secondary" id="btn-add-sample">+ Add Sample</button>
-        <span class="import-hint">Add one column per unit sampled. Submitting updates this model's record in place — there's no date to track.</span>
+        <span class="import-hint">Tambahkan satu kolom per unit sampel. Submit akan memperbarui data model ini (tidak per tanggal).</span>
     </div>
 
     <div class="table-wrap">
@@ -105,7 +105,7 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="fopump-check-tbody">
-                <tr><td colspan="2" class="empty">Loading data...</td></tr>
+                <tr><td colspan="2" class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>

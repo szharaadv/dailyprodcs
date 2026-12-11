@@ -8,6 +8,7 @@ require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/pdf_report.php';
 require_once __DIR__ . '/includes/pdf_signoff.php';
+require_once __DIR__ . '/includes/painting_prod_remarks.php';
 require_login();
 $pdo = get_db();
 
@@ -31,7 +32,7 @@ if ($isDaily) {
     $date = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) && strtotime($rawDate)) ? $rawDate : date('Y-m-d');
     $periodLabel = 'Date : ' . date('d', strtotime($date)) . ' ' . $monthNames[(int)date('n', strtotime($date))] . ' ' . date('Y', strtotime($date));
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, u.name AS pekerja, sh.name AS shift_label
+        "SELECT h.id, h.tanggal, h.created_at, h.remarks, u.name AS pekerja, sh.name AS shift_label
          FROM t_painting_prod_header h
          LEFT JOIN m_user u ON u.id = h.checker_id
          LEFT JOIN m_shift sh ON sh.id = h.shift_id
@@ -44,7 +45,7 @@ if ($isDaily) {
     $year  = (int)($_GET['year'] ?? date('Y'));
     $periodLabel = 'Month : ' . $monthNames[$month] . ' ' . $year;
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, u.name AS pekerja, sh.name AS shift_label
+        "SELECT h.id, h.tanggal, h.created_at, h.remarks, u.name AS pekerja, sh.name AS shift_label
          FROM t_painting_prod_header h
          LEFT JOIN m_user u ON u.id = h.checker_id
          LEFT JOIN m_shift sh ON sh.id = h.shift_id
@@ -66,7 +67,8 @@ foreach ($headers as $h) {
     $lq->execute([$h['id']]);
     $lines = $lq->fetchAll();
     $tcb = $tfot = $tfw = $tpart = $tothers = 0; $rowsHtml = '';
-    foreach ($lines as $l) {
+    $remarksHtml = pprod_remarks_html($h, $lines);
+    foreach ($lines as $i => $l) {
         $tcb += (int)$l['cb']; $tfot += (int)$l['fot']; $tfw += (int)$l['fw'];
         $tpart += (int)$l['part']; $tothers += (int)$l['others'];
         $rowsHtml .= '<tr>'
@@ -77,7 +79,8 @@ foreach ($headers as $h) {
             . '<td class="c">' . $e($l['fw']) . '</td>'
             . '<td class="c">' . $e($l['part']) . '</td>'
             . '<td class="c">' . $e($l['others']) . '</td>'
-            . '<td>' . $e($l['keterangan']) . '</td></tr>';
+            . ($i === 0 ? '<td rowspan="' . count($lines) . '" style="vertical-align:top;">' . $remarksHtml . '</td>' : '')
+            . '</tr>';
     }
     $body = '<div class="banner">Worker: ' . $e($h['pekerja'] ?? '-') . ' &nbsp;|&nbsp; Shift: ' . $e($h['shift_label'] ?? '-')
         . ' &nbsp;|&nbsp; Tanggal: ' . $e($h['tanggal']) . '</div>'
@@ -85,7 +88,7 @@ foreach ($headers as $h) {
         . '<th style="width:34px;">No</th><th>Model</th><th style="width:55px;">CB</th><th style="width:55px;">FOT</th>'
         . '<th style="width:55px;">FW</th><th style="width:55px;">PART</th><th style="width:65px;">OTHERS</th><th style="width:180px;">Remarks</th>'
         . '</tr></thead><tbody>'
-        . ($lines ? $rowsHtml : '<tr><td colspan="8" class="c">Tidak ada baris.</td></tr>')
+        . ($lines ? $rowsHtml : '<tr><td colspan="7" class="c">Tidak ada baris.</td><td>' . $remarksHtml . '</td></tr>')
         . '</tbody></table>'
         . '<div class="summary">Total &mdash; CB: ' . $tcb . ' &nbsp; FOT: ' . $tfot . ' &nbsp; FW: ' . $tfw
         . ' &nbsp; PART: ' . $tpart . ' &nbsp; OTHERS: ' . $tothers . '</div>'

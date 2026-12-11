@@ -93,7 +93,7 @@ function updateProgress() {
         return el && el.value.trim() !== '';
     }).length;
 
-    label.textContent = total ? `${filled} of ${total} items filled` : 'No items to fill';
+    label.textContent = total ? `${filled} dari ${total} item terisi` : 'Tidak ada item untuk diisi';
     bar.style.width = total ? `${Math.round((filled / total) * 100)}%` : '0%';
 }
 
@@ -187,7 +187,7 @@ tbody.addEventListener('change', (e) => {
 });
 
 async function loadItems() {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">Memuat data…</td></tr>';
     const conditionId = conditionSelect.value;
     if (!conditionId) {
         tbody.innerHTML = '<tr><td colspan="9" class="empty">No conditions set up for this department yet.</td></tr>';
@@ -251,7 +251,7 @@ async function saveChecksheet(status, silent = false) {
     if (status === 'draft') {
         currentDraftId = data.header_id;
         if (silent) return true;
-        alert('Saved as draft. You can continue it later from the My Drafts menu.');
+        alert('Tersimpan sebagai draft. Bisa dilanjutkan nanti dari menu My Drafts.');
     } else {
         if (window.stopAutosaveDraft) stopAutosaveDraft();
         alert('Checksheet submitted successfully.');

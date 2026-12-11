@@ -59,7 +59,7 @@ async function loadMonth() {
     const month = monthSelect.value;
     const year = yearSelect.value;
 
-    tbody.innerHTML = '<tr><td class="empty">Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td class="empty">Memuat data…</td></tr>';
     if (!jigId) {
         tableHead.innerHTML = '<th>Day</th>';
         tbody.innerHTML = '<tr><td class="empty">No jigs set up for this department yet.</td></tr>';

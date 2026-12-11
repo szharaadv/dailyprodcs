@@ -143,12 +143,12 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Date</label>
+            <label>Tanggal</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
         </div>
 
         <div class="field-block">
-            <label>Condition</label>
+            <label>Kondisi</label>
             <select id="f_condition">
                 <?php foreach ($conditions as $c): ?>
                     <option value="<?= $c['id'] ?>" <?= $c['id'] == $selected_condition_id ? 'selected' : '' ?>>
@@ -161,7 +161,7 @@ require __DIR__ . '/includes/app_top.php';
         <?php render_checker_field('Checked by'); ?>
 
         <div class="field-block">
-            <label>Check Time</label>
+            <label>Jam Cek</label>
             <?php
             $jamOptions = ['06:30', '07:30', '10:00', '13:00', '15:00', '16:00'];
             $jamVal = ($draft && $draft['jam']) ? substr($draft['jam'], 0, 5) : '06:30';
@@ -201,13 +201,13 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="checklist-tbody">
-                <tr><td colspan="9" class="empty">Loading data...</td></tr>
+                <tr><td colspan="9" class="empty">Memuat data…</td></tr>
             </tbody>
         </table>
     </div>
 
     <div class="actions">
-        <div class="progress-label" id="progress-label">Loading...</div>
+        <div class="progress-label" id="progress-label">Memuat…</div>
         <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
         <button type="button" class="btn btn-draft" id="btn-draft" <?= $fill_blocked ? 'disabled' : '' ?>>Save as Draft</button>
         <button type="button" class="btn btn-submit" id="btn-submit" <?= $fill_blocked ? 'disabled' : '' ?>>Submit</button>

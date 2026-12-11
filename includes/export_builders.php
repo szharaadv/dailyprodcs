@@ -9,6 +9,7 @@
  *    column header + item rows + a summary line, per submitted record.
  *  - Day/period matrix (monthly grids): items down the side, days/weeks across.
  */
+require_once __DIR__ . '/painting_prod_remarks.php';
 
 function _x_e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function _x_isng($v): bool { return (bool)preg_match('/\b(ng|abnormal|bocor|reject|not\s*ok|fail|nok)\b/i', (string)$v); }
@@ -203,7 +204,7 @@ function export_build_painting_prod(PDO $pdo, array $section, int $month, int $y
     // buckets (CB/FOT/FW/PART/OTHERS) + a remark, per day.
     $cols = 8;
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, u.name AS pekerja, sh.name AS shift_label
+        "SELECT h.id, h.tanggal, h.created_at, h.remarks, u.name AS pekerja, sh.name AS shift_label
          FROM t_painting_prod_header h
          LEFT JOIN m_user u ON u.id = h.checker_id
          LEFT JOIN m_shift sh ON sh.id = h.shift_id
@@ -221,7 +222,9 @@ function export_build_painting_prod(PDO $pdo, array $section, int $month, int $y
         $lq->execute([$h['id']]);
         $lines = $lq->fetchAll();
         $tcb = 0; $tfot = 0; $tfw = 0; $tpart = 0; $tothers = 0; $body = '';
-        foreach ($lines as $l) {
+        // One Remarks cell beside all rows; line breaks stay inside the Excel cell.
+        $remarksXl = str_replace("\n", '<br style="mso-data-placement:same-cell">', _x_e(pprod_remarks($h, $lines)));
+        foreach ($lines as $i => $l) {
             $tcb += (int)$l['cb']; $tfot += (int)$l['fot']; $tfw += (int)$l['fw'];
             $tpart += (int)$l['part']; $tothers += (int)$l['others'];
             $body .= '<tr><td class="b center">' . (int)$l['line_no'] . '</td>'
@@ -231,7 +234,8 @@ function export_build_painting_prod(PDO $pdo, array $section, int $month, int $y
                 . '<td class="b center">' . _x_e($l['fw']) . '</td>'
                 . '<td class="b center">' . _x_e($l['part']) . '</td>'
                 . '<td class="b center">' . _x_e($l['others']) . '</td>'
-                . '<td class="b">' . _x_e($l['keterangan']) . '</td></tr>';
+                . ($i === 0 ? '<td class="b" rowspan="' . count($lines) . '" style="vertical-align:top;">' . $remarksXl . '</td>' : '')
+                . '</tr>';
         }
         $blocks .= _x_banner($cols, 'Worker: ' . _x_e($h['pekerja'] ?? '-') . ' &nbsp;|&nbsp; Shift: ' . _x_e($h['shift_label'] ?? '-')
                 . ' &nbsp;|&nbsp; Date: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))

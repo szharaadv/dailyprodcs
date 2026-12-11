@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/painting_prod_remarks.php';
 require_login();
 $pdo = get_db();
 
@@ -104,7 +105,8 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($lines as $l): ?>
+                <?php $remarksHtml = pprod_remarks_html($header, $lines); ?>
+                <?php foreach ($lines as $i => $l): ?>
                 <tr>
                     <td class="fopump-no"><?= (int)$l['line_no'] ?></td>
                     <td><?= htmlspecialchars($l['model'] ?: '') ?></td>
@@ -113,10 +115,10 @@ require __DIR__ . '/includes/app_top.php';
                     <td><?= htmlspecialchars($l['fw'] ?? '') ?></td>
                     <td><?= htmlspecialchars($l['part'] ?? '') ?></td>
                     <td><?= htmlspecialchars($l['others'] ?? '') ?></td>
-                    <td><?= htmlspecialchars($l['keterangan'] ?: '') ?></td>
+                    <?php if ($i === 0): ?><td class="pprod-remarks-view" rowspan="<?= count($lines) ?>"><?= $remarksHtml ?></td><?php endif; ?>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$lines): ?><tr><td colspan="8" class="empty">No line items.</td></tr><?php endif; ?>
+                <?php if (!$lines): ?><tr><td colspan="7" class="empty">Tidak ada baris.</td><td class="pprod-remarks-view"><?= $remarksHtml ?></td></tr><?php endif; ?>
             </tbody>
             <tfoot>
                 <tr class="fopump-total-row">

@@ -1857,3 +1857,63 @@ button.jig-ref-thumb:hover { border-color: var(--brand); }
 /* The switcher needs ~270px; let it span two grid tracks when the row is tight. */
 .form-grid-top .month-switch-block { grid-column: span 2; min-width: 270px; }
 .month-switch select { flex-shrink: 0; }
+
+/* ---------- Save indicator ---------- */
+.save-toast {
+    position: fixed; right: 22px; bottom: 22px; z-index: 9999; max-width: 420px;
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,.16); opacity: 0; transform: translateY(8px);
+    transition: opacity .18s, transform .18s; pointer-events: none;
+}
+.save-toast.is-show { opacity: 1; transform: none; }
+.save-toast.is-ok { background: #1f7a3d; color: #fff; }
+.save-toast.is-err { background: #b42318; color: #fff; }
+.save-flash-ok { outline: 2px solid #2e9d55 !important; outline-offset: 1px; transition: outline-color .3s; }
+.save-flash-err { outline: 2px solid #d92d20 !important; outline-offset: 1px; }
+
+/* ---------- Month status bar above the grid ---------- */
+.month-status {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px;
+    padding: 10px 14px; margin: 0 0 10px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--surface-2);
+}
+.month-status-main { flex: 1 1 360px; min-width: 0; }
+.month-status-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-bottom: 6px; }
+.month-status-bar i { display: block; height: 100%; width: 0; background: #e0a43a; border-radius: 99px; transition: width .3s; }
+.month-status-bar.is-done i { background: #2e9d55; }
+.month-status-text { font-size: 13.5px; color: var(--fg-2); }
+.month-status-text b { color: var(--fg); }
+.month-status-text .ms-dot { color: var(--fg-3); margin: 0 2px; }
+.month-status-text .ms-missed { color: #b42318; font-weight: 600; }
+.month-status-text .ms-upcoming { color: var(--fg-3); }
+.month-status-text .ms-done { color: #1f7a3d; font-weight: 600; }
+.month-status-approval { font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; white-space: nowrap; }
+.month-status-approval.is-wait { background: #fff4e0; color: #8a5a00; }
+.month-status-approval.is-open { background: #e7f6ec; color: #1f7a3d; }
+.month-status-today {
+    border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 14px;
+    background: var(--brand); color: #fff; cursor: pointer; white-space: nowrap;
+}
+.month-status-today:hover { filter: brightness(1.08); }
+.supervisor-gate-hint { display: block; margin-top: 4px; font-size: 11.5px; color: #8a5a00; }
+
+/* ---------- Pinned leading columns (see grid-enhance.js) ---------- */
+td.is-pinned { position: sticky; z-index: 1; background-color: var(--pin-bg, #fff); }
+thead th.is-pinned { position: sticky; z-index: 3; }
+.is-pinned-last { box-shadow: 4px 0 6px -3px rgba(0,0,0,.18); }
+
+/* ---------- Painting Report: one Remarks box beside all rows ---------- */
+.pprod-table td.pprod-remarks-cell { position: relative; vertical-align: top; padding: 0; background: #fff; }
+.pprod-table .pprod-remarks {
+    position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px);
+    resize: none; border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: 8px 10px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--fg);
+    background: #fff;
+}
+.pprod-table .pprod-remarks:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.pprod-table .pprod-remarks::placeholder { color: var(--fg-3); }
+.pprod-table td.pprod-remarks-view, table td.pprod-remarks-view { vertical-align: top; text-align: left !important; line-height: 1.6; white-space: normal; padding: 8px 10px; }
+.progress-label .progress-ng { color: #b42318; font-weight: 700; }
+.progress-bar-fill.is-done { background: #2e9d55; }
+#progress-label { font-size: 14px; font-weight: 600; color: var(--fg-2); }
+.actions .progress-bar { height: 8px; border-radius: 99px; }
