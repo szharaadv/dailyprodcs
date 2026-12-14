@@ -124,7 +124,7 @@ $backQuery = $_SERVER['QUERY_STRING'] ?? '';
         <span class="signoff-badge <?= $allDone ? 'done' : 'waiting' ?>"><?= $allDone ? 'Selesai' : 'Menunggu Foreman' ?></span>
         <?php $dayUrl = cs_daily_export_url($pdo, 'fopump_check_list.php', (int)$department_id, $day, 'view_fopump_check_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : '')); ?>
         <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export PDF harian tanggal ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
-        <a href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($day) ?>" class="cs-view-btn">View &rarr;</a>
+        <a href="view_fopump_check_detail.php?date=<?= htmlspecialchars($day) ?>&back=<?= urlencode($backQuery) ?>" class="cs-view-btn">View &rarr;</a>
     </div>
     <?php endforeach; ?>
     <?php if (!$byDay): ?><div class="empty-state">Tidak ada FO Pump Check Sheet untuk <?= $monthNames[$month] . ' ' . $year ?>.</div><?php endif; ?>

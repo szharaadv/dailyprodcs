@@ -91,6 +91,12 @@ function pdf_render(array $o): void
     .head .dv { width: 150px; }
 
     .banner { background: #2c3e50; color: #fff; font-weight: 700; padding: 6px 8px; margin-top: 12px; font-size: 11px; }
+    /* Banner as label/value boxes (e.g. FO Pump Check): one box per field, no mid-line wrap. */
+    .banner.banner-grid { display: flex; padding: 0; }
+    .banner-grid .bi { flex: 1 1 auto; padding: 4px 10px; border-left: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
+    .banner-grid .bi:first-child { border-left: 0; }
+    .banner-grid .bi small { display: block; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #aebccb; }
+    .banner-grid .bi b { display: block; font-size: 11.5px; }
 
     .data { margin-top: 0; }
     .data th { background: #1a9e7a; color: #fff; border: 1px solid #148f6e; padding: 5px 6px; font-size: 10.5px; }

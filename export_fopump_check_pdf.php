@@ -32,7 +32,7 @@ if ($isDaily) {
     $date = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) && strtotime($rawDate)) ? $rawDate : date('Y-m-d');
     $periodLabel = 'Date : ' . date('d', strtotime($date)) . ' ' . $monthNames[(int)date('n', strtotime($date))] . ' ' . date('Y', strtotime($date));
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, h.prod_date_code, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.prod_date_code, m.name AS model_name, m.fop_code, m.part_no, ck.name AS checker
          FROM t_fopump_check_header h JOIN m_fopump_check_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND h.tanggal=? ORDER BY m.sort_order, m.id"
@@ -43,7 +43,7 @@ if ($isDaily) {
     $year  = (int)($_GET['year'] ?? date('Y'));
     $periodLabel = 'Month : ' . $monthNames[$month] . ' ' . $year;
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, h.prod_date_code, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.prod_date_code, m.name AS model_name, m.fop_code, m.part_no, ck.name AS checker
          FROM t_fopump_check_header h JOIN m_fopump_check_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=? ORDER BY h.tanggal, m.sort_order, m.id"
@@ -51,7 +51,7 @@ if ($isDaily) {
     $hq->execute([$department_id, $month, $year]);
 }
 $headers = $hq->fetchAll();
-$items = $pdo->query("SELECT id, checking_item, standard FROM m_fopump_check_item WHERE model_id IS NULL AND is_active=1 ORDER BY sort_order, id")->fetchAll();
+$items = $pdo->query("SELECT id, checking_item, standard, standard_source FROM m_fopump_check_item WHERE model_id IS NULL AND is_active=1 ORDER BY sort_order, id")->fetchAll();
 
 $e = 'pdf_e';
 // Collect each record's samples/values first so we can pick one orientation.
@@ -81,7 +81,7 @@ foreach ($built as $b) {
     $n = 0; $rowsHtml = '';
     foreach ($items as $it) {
         $n++;
-        $rowsHtml .= '<tr><td class="c">' . $n . '</td><td>' . $e($it['checking_item']) . '</td><td class="c">' . $e($it['standard'] ?: '-') . '</td>';
+        $rowsHtml .= '<tr><td class="c">' . $n . '</td><td>' . $e($it['checking_item']) . '</td><td class="c">' . $e(fopump_check_standard($it, $h) ?: '-') . '</td>';
         foreach ($samples as $sm) {
             $v = $vals[$it['id'] . '-' . $sm['id']] ?? '';
             $rowsHtml .= '<td class="' . $cellCls($v) . '">' . $e($v !== '' ? $v : '-') . '</td>';
@@ -89,9 +89,7 @@ foreach ($built as $b) {
         $rowsHtml .= '</tr>';
     }
     $colspan = 3 + count($samples);
-    $body = '<div class="banner">FO Pump Check &nbsp;|&nbsp; Model: ' . $e($h['model_name'])
-        . ' &nbsp;|&nbsp; Checker: ' . $e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; Tanggal: ' . $e($h['tanggal'])
-        . ($h['prod_date_code'] ? ' &nbsp;|&nbsp; Prod Code: ' . $e($h['prod_date_code']) : '') . '</div>'
+    $body = fopump_check_banner_grid($h, $e)
         . '<table class="data"><thead>' . $thead . '</thead><tbody>'
         . ($items ? $rowsHtml : '<tr><td colspan="' . $colspan . '" class="c">Tidak ada item.</td></tr>')
         . '</tbody></table>'

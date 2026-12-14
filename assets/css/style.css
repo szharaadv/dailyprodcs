@@ -1917,3 +1917,19 @@ thead th.is-pinned { position: sticky; z-index: 3; }
 .progress-bar-fill.is-done { background: #2e9d55; }
 #progress-label { font-size: 14px; font-weight: 600; color: var(--fg-2); }
 .actions .progress-bar { height: 8px; border-radius: 99px; }
+
+/* ---- FO Pump Check: in-app day view (view_fopump_check_detail.php) ---- */
+.fopv-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; color: var(--fg-2); font-size: 14px; }
+.fopv-date { font-weight: 700; color: var(--fg); font-size: 16px; }
+.fopv-card { margin-top: 16px; }
+.fopv-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.fopv-model { margin: 0; font: 700 20px Oswald, Inter, sans-serif; letter-spacing: .02em; }
+.fopv-head .fopv-edit { margin-left: auto; }
+.fopv-info { margin-bottom: 14px; }
+.fopv-table td.fopv-item, .fopv-table th.fopv-item { text-align: left; }
+.fopv-table td.fopv-std { color: var(--fg-2); white-space: nowrap; }
+.fopv-table td.fopv-ok, .fopv-table td.fopv-ng { white-space: nowrap; }
+.fopv-table td.fopv-ok { background: #eef8f1; color: #1f7a3d; font-weight: 600; }
+.fopv-table td.fopv-ng { background: #fdecea; color: #c0392b; font-weight: 700; }
+.fopv-table td.fopv-empty { color: var(--fg-3); }
+.fopv-card .signoff-stepper { margin-top: 14px; }

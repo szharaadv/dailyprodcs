@@ -38,7 +38,7 @@ if (current_user() !== null) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <?php
-    $cssFiles = ['app.css', 'style.css', 'admin.css'];
+    $cssFiles = array_merge(['app.css', 'style.css', 'admin.css'], $extra_css ?? []);
     foreach ($cssFiles as $cssFile):
         $cssPath = __DIR__ . '/../assets/css/' . $cssFile;
         $ver = is_file($cssPath) ? filemtime($cssPath) : '1';

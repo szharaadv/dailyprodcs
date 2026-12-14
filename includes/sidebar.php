@@ -94,6 +94,7 @@ $view_map = [
     'washing_list.php' => 'view_washing_checksheets.php',
     'paint_viscosity_list.php' => 'view_paint_viscosity_checksheets.php',
     '3s3t_list.php' => 'view_3s3t_checksheets.php',
+    'rework_list.php' => 'view_rework_tags.php',
 ];
 $show_view = !array_key_exists($section_route ?? '', $view_map) || $view_map[$section_route] !== null;
 $view_href = $base_url . ($view_map[$section_route] ?? ($is_assy_context ? 'view_assy_checksheets.php' : 'view_checksheets.php'));
@@ -107,6 +108,7 @@ $drafts_map = [
     'washing_list.php' => null,
     'paint_viscosity_list.php' => null,
     '3s3t_list.php' => null,
+    'rework_list.php' => null, // a tag is created in one go — no drafts
     'fopump_list.php' => 'my_fopump_drafts.php',
     'fopump_check_list.php' => 'my_fopump_check_drafts.php',
     'fopump_test_list.php' => 'my_fopump_test_drafts.php',
@@ -181,6 +183,20 @@ function icon(string $name): string
         ?>
         <a class="nav-item <?= in_array($active_nav, ['fopump-check-status', 'my-approvals'], true) ? 'active' : '' ?>" href="<?= $__soHref ?>">
             <?= icon('folder') ?> Status Approval
+        </a>
+        <?php endif; ?>
+        <?php if ($section_route === 'rework_list.php'):
+            // Rework tags carry their own Foreman → Supervisor approval; the queue
+            // is the tag list filtered to "waiting for me".
+            require_once __DIR__ . '/rework.php';
+            $__rwPend = 0;
+            if (($__rwW = rework_pending_where()) !== null && $nav_department_id) {
+                try { $__rwPend = (int)$pdo->query("SELECT COUNT(*) FROM t_rework_tag t WHERE t.department_id = " . (int)$nav_department_id . " AND $__rwW")->fetchColumn(); } catch (Throwable $e) { $__rwPend = 0; }
+            }
+        ?>
+        <a class="nav-item <?= $active_nav === 'my-approvals' ? 'active' : '' ?>" href="<?= $base_url ?>view_rework_tags.php?pending=1">
+            <?= icon('folder') ?> Status Approval
+            <?php if ($__rwPend > 0): ?><span class="nav-badge"><?= $__rwPend ?></span><?php endif; ?>
         </a>
         <?php endif; ?>
         <?php if ($section_route === 'assembly_list.php'): ?>

@@ -479,19 +479,61 @@ function export_build_paint_viscosity(PDO $pdo, array $section, int $month, int 
         fn($id, $day) => $vals[$id . '-' . $day] ?? '');
 }
 
+/**
+ * FO Pump Check: the Standard of "Label check - Part no / Model code" is not a
+ * fixed text but the checked model's own Part No / FOP Code (standard_source).
+ */
+function fopump_check_standard(array $item, array $model): string
+{
+    $src = $item['standard_source'] ?? 'static';
+    if ($src === 'part_no') return (string)($model['part_no'] ?? '');
+    if ($src === 'fop_code') return (string)($model['fop_code'] ?? '');
+    return (string)($item['standard'] ?? '');
+}
+
+/** Banner text for one FO Pump Check record: model, FOP code, part no, checker, date, prod code. */
+function fopump_check_banner(array $h, callable $e): string
+{
+    $sep = ' &nbsp;|&nbsp; ';
+    return 'FO Pump Check' . $sep . 'Model: ' . $e($h['model_name'])
+        . (!empty($h['fop_code']) ? $sep . 'FOP Code: ' . $e($h['fop_code']) : '')
+        . (!empty($h['part_no']) ? $sep . 'Part No: ' . $e($h['part_no']) : '')
+        . $sep . 'Checker: ' . $e($h['checker'] ?? '-')
+        . $sep . 'Tanggal: ' . $e(date('d/m/Y', strtotime($h['tanggal'])))
+        . (!empty($h['prod_date_code']) ? $sep . 'Prod. Date Code: ' . $e($h['prod_date_code']) : '');
+}
+
+/** Same fields as fopump_check_banner(), laid out as label/value boxes for the PDF. */
+function fopump_check_banner_grid(array $h, callable $e): string
+{
+    $f = [
+        'Model'           => $h['model_name'] ?? '',
+        'FOP Code'        => $h['fop_code'] ?? '',
+        'Part No'         => $h['part_no'] ?? '',
+        'Prod. Date Code' => $h['prod_date_code'] ?? '',
+        'Tanggal'         => !empty($h['tanggal']) ? date('d/m/Y', strtotime($h['tanggal'])) : '',
+        'Checker'         => $h['checker'] ?? '',
+    ];
+    $out = '<div class="banner banner-grid">';
+    foreach ($f as $label => $v) {
+        $out .= '<div class="bi"><small>' . $label . '</small><b>' . $e((string)$v !== '' ? $v : '-') . '</b></div>';
+    }
+    return $out . '</div>';
+}
+
 function export_build_fopump_check(PDO $pdo, array $section, int $month, int $year): array
 {
     // Daily per model — item rows with one column per sample.
     $hq = $pdo->prepare(
-        "SELECT h.id, h.created_at, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.prod_date_code, m.name AS model_name, m.fop_code, m.part_no, ck.name AS checker
          FROM t_fopump_check_header h JOIN m_fopump_check_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=?
-         ORDER BY m.sort_order, m.id"
+         ORDER BY h.tanggal, m.sort_order, m.id"
     );
     $hq->execute([$section['department_id'], $month, $year]);
     $headers = $hq->fetchAll();
-    $items = $pdo->query("SELECT id, checking_item, standard FROM m_fopump_check_item WHERE model_id IS NULL AND is_active=1 ORDER BY sort_order, id")->fetchAll();
+    $items = $pdo->query("SELECT id, checking_item, standard, standard_source FROM m_fopump_check_item WHERE model_id IS NULL AND is_active=1 ORDER BY sort_order, id")->fetchAll();
     $blocks = ''; $maxCols = 3;
     foreach ($headers as $h) {
         $sq = $pdo->prepare("SELECT id, sample_no FROM t_fopump_check_sample WHERE header_id=? ORDER BY sort_order, id");
@@ -509,7 +551,7 @@ function export_build_fopump_check(PDO $pdo, array $section, int $month, int $ye
         $n = 0; $body = '';
         foreach ($items as $it) {
             $n++;
-            $body .= '<tr><td class="b center">' . $n . '</td><td class="b">' . _x_e($it['checking_item']) . '</td><td class="b center">' . _x_e($it['standard'] ?: '-') . '</td>';
+            $body .= '<tr><td class="b center">' . $n . '</td><td class="b">' . _x_e($it['checking_item']) . '</td><td class="b center">' . _x_e(fopump_check_standard($it, $h) ?: '-') . '</td>';
             foreach ($samples as $s) {
                 $v = $vals[$it['id'] . '-' . $s['id']] ?? '';
                 $cls = _x_isng($v) || $v === 'FALSE' ? 'ng' : ($v !== '' ? 'ok' : '');
@@ -517,8 +559,7 @@ function export_build_fopump_check(PDO $pdo, array $section, int $month, int $ye
             }
             $body .= '</tr>';
         }
-        $blocks .= _x_banner($cols, 'FO Pump Check &nbsp;|&nbsp; Model: ' . _x_e($h['model_name'])
-                . ' &nbsp;|&nbsp; Checker: ' . _x_e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; ' . _x_e($h['created_at']))
+        $blocks .= _x_banner($cols, fopump_check_banner($h, '_x_e'))
             . _x_head($labels)
             . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada item.</td></tr>')
             . _x_spacer($cols);
