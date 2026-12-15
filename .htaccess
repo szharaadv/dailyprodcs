@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# One YADIN SSO  --  JANGAN DIHAPUS
+# Menjalankan gerbang SSO sebelum setiap halaman PHP, tanpa menyunting satu pun
+# berkas aplikasi. KALAU BARIS INI HILANG (mis. karena deploy ulang atau git
+# clean), seluruh gerbang mati dan aplikasi kembali memakai login lamanya
+# (login.php, pilih nama tanpa password).
+#
+# Catatan: pakai jalur sebenarnya (dailyprodcs), bukan symlink csassypaint.
+# ---------------------------------------------------------------------------
+php_value auto_prepend_file /opt/lampp/htdocs/dailyprodcs/includes/sso.php
+
+# Vhost aplikasi ini menyalakan "Options Indexes", jadi tanpa baris ini folder
+# seperti /db bisa dijelajahi dari browser.
+Options -Indexes +FollowSymLinks
+
+# Skema & data awal database, dan skrip backup/restore yang memuat kredensial,
+# tidak boleh pernah dilayani lewat web.
+<FilesMatch "\.(sql|sql\.gz|bat|ini|sh|lock)$">
+  Require all denied
+</FilesMatch>

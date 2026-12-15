@@ -1,0 +1,5 @@
+# Salinan otomatis dari skrip patch SSO (25-11-2026) - bukan bagian aplikasi
+*.bak_*
+
+# Log runtime gerbang SSO
+logs/
