@@ -35,7 +35,7 @@ $base_url = '';
 $active_nav = 'fopump-check-status';
 $section_route = 'fopump_check_list.php';
 $page_title = 'Status Approval';
-$page_subtitle = 'FO Pump Check · menunggu approval Foreman';
+$page_subtitle = 'FO Pump Check · waiting for Foreman approval';
 require __DIR__ . '/includes/app_top.php';
 $export_route = 'fopump_check_list.php';
 $export_dept = (int)$pdo->query("SELECT department_id FROM m_checksheet_section WHERE route='fopump_check_list.php' AND is_active=1 LIMIT 1")->fetchColumn();
@@ -43,9 +43,9 @@ require __DIR__ . '/includes/export_button.php';
 ?>
 
 <div class="filter-bar" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
-    <span class="signoff-badge waiting">Menunggu Foreman: <?= count($rows) ?> sheet<?= $rows ? ' · ' . $days . ' hari' : '' ?></span>
-    <span class="signoff-badge done">Sudah di-approve: <?= $approved ?></span>
-    <a class="dept-switch-link" href="view_fopump_check_checksheets.php">Lihat semua di View Checksheets &rarr;</a>
+    <span class="signoff-badge waiting">Waiting for Foreman: <?= count($rows) ?> sheet<?= $rows ? ' · ' . $days . ' days' : '' ?></span>
+    <span class="signoff-badge done">Approved: <?= $approved ?></span>
+    <a class="dept-switch-link" href="view_fopump_check_checksheets.php">See all in View Checksheets &rarr;</a>
     <?php if ($canApprove && $rows): ?>
         <button type="button" id="fc-bulk" class="btn" style="margin-left:auto;" disabled>Approve terpilih (<span id="fc-count">0</span>)</button>
     <?php endif; ?>
@@ -55,8 +55,8 @@ require __DIR__ . '/includes/export_button.php';
 <table class="admin-table">
     <thead>
         <tr>
-            <?php if ($canApprove): ?><th style="width:34px;text-align:center;"><input type="checkbox" id="fc-all" title="Pilih semua"></th><?php endif; ?>
-            <th style="width:110px;">Tanggal</th>
+            <?php if ($canApprove): ?><th style="width:34px;text-align:center;"><input type="checkbox" id="fc-all" title="Select all"></th><?php endif; ?>
+            <th style="width:110px;">Date</th>
             <th style="width:140px;">Model</th>
             <th>Alur tanda tangan</th>
             <th style="width:210px;"></th>
@@ -71,14 +71,14 @@ require __DIR__ . '/includes/export_button.php';
                 <div style="color:#9aa1ab;font-size:12px;"><?= (int)$r['samples'] ?> sample<?= $r['fop_code'] ? ' · ' . htmlspecialchars($r['fop_code']) : '' ?></div></td>
             <td><?= signoff_render_stepper($r, 'foreman', $role === 'foreman' ? 'foreman' : null, 'fopump_check') ?></td>
             <td class="row-actions">
-                <a class="cs-view-btn-sm" href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($r['tanggal']) ?>">Lihat</a>
+                <a class="cs-view-btn-sm" href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($r['tanggal']) ?>">View</a>
                 <?php if ($canApprove): ?>
                     <button type="button" class="btn fc-approve" style="padding:6px 12px;font-size:12px;" data-id="<?= (int)$r['header_id'] ?>">Approve</button>
                 <?php endif; ?>
             </td>
         </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="<?= $canApprove ? 5 : 4 ?>" class="empty">Semua FO Pump Check Sheet sudah di-approve Foreman. 🎉</td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="<?= $canApprove ? 5 : 4 ?>" class="empty">All FO Pump Check Sheets are approved by the Foreman. 🎉</td></tr><?php endif; ?>
     </tbody>
 </table>
 </div>
@@ -96,7 +96,7 @@ require __DIR__ . '/includes/export_button.php';
         if (!b) return;
         b.disabled = true;
         const d = await stamp([+b.dataset.id]).catch(() => null);
-        if (!d || !d.signed) { alert((d && d.error) || 'Gagal approve.'); b.disabled = false; return; }
+        if (!d || !d.signed) { alert((d && d.error) || 'Approval failed.'); b.disabled = false; return; }
         location.reload();
     });
 
@@ -112,10 +112,10 @@ require __DIR__ . '/includes/export_button.php';
     document.addEventListener('change', (e) => { if (e.target.classList.contains('fc-row')) refresh(); });
     bulk.addEventListener('click', async () => {
         const ids = rows().filter(c => c.checked).map(c => +c.value);
-        if (!ids.length || !confirm('Approve ' + ids.length + ' FO Pump Check Sheet sebagai Foreman?')) return;
+        if (!ids.length || !confirm('Approve ' + ids.length + ' FO Pump Check Sheet(s) as Foreman?')) return;
         bulk.disabled = true;
         const d = await stamp(ids).catch(() => null);
-        alert(d && d.success ? d.signed + ' sheet di-approve.' : ((d && d.error) || 'Gagal approve.'));
+        alert(d && d.success ? d.signed + ' sheet(s) approved.' : ((d && d.error) || 'Approval failed.'));
         location.reload();
     });
 })();

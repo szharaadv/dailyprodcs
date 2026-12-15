@@ -118,7 +118,7 @@ require __DIR__ . '/includes/app_top.php';
                     <?php if ($i === 0): ?><td class="pprod-remarks-view" rowspan="<?= count($lines) ?>"><?= $remarksHtml ?></td><?php endif; ?>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$lines): ?><tr><td colspan="7" class="empty">Tidak ada baris.</td><td class="pprod-remarks-view"><?= $remarksHtml ?></td></tr><?php endif; ?>
+                <?php if (!$lines): ?><tr><td colspan="7" class="empty">No rows.</td><td class="pprod-remarks-view"><?= $remarksHtml ?></td></tr><?php endif; ?>
             </tbody>
             <tfoot>
                 <tr class="fopump-total-row">

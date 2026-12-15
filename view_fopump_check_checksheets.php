@@ -54,7 +54,7 @@ $base_url = '';
 $active_nav = 'view-checksheets';
 $section_route = 'fopump_check_list.php';
 $page_title = 'View Checksheets';
-$page_subtitle = 'Riwayat FO Pump Check Sheet per hari';
+$page_subtitle = 'FO Pump Check Sheet history by day';
 require __DIR__ . '/includes/app_top.php';
 echo '<div class="filter-export-bar">';
 // Same layout as Painting: Export Bulanan in this bar, Export Harian on each day card.
@@ -83,7 +83,7 @@ $backQuery = $_SERVER['QUERY_STRING'] ?? '';
         <div class="form-row">
             <label>Model</label>
             <select name="model_id">
-                <option value="0">Semua model</option>
+                <option value="0">All models</option>
                 <?php foreach ($models as $m): ?>
                     <option value="<?= $m['id'] ?>" <?= $m['id'] == $model_id ? 'selected' : '' ?>><?= htmlspecialchars($m['name'] . ($m['fop_code'] ? ' · ' . $m['fop_code'] : '')) ?></option>
                 <?php endforeach; ?>
@@ -112,7 +112,7 @@ $backQuery = $_SERVER['QUERY_STRING'] ?? '';
         <div class="cs-card-body">
             <div class="cs-card-title">FO Pump Check &middot; <?= count($list) ?> model &middot; <?= $samples ?> sample</div>
             <div class="cs-card-meta">
-                <?php foreach ($list as $i => $r): ?><?= $i ? ', ' : '' ?><a href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>" title="Buka model ini" style="color:inherit;text-decoration:none;font-weight:600;"><?= htmlspecialchars($r['model_name']) ?></a><?php if (!empty($ng[$r['id']])): ?> <span style="color:#c0392b;font-weight:600;">(<?= $ng[$r['id']] ?> NG)</span><?php endif; ?><?php endforeach; ?>
+                <?php foreach ($list as $i => $r): ?><?= $i ? ', ' : '' ?><a href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>" title="Open this model" style="color:inherit;text-decoration:none;font-weight:600;"><?= htmlspecialchars($r['model_name']) ?></a><?php if (!empty($ng[$r['id']])): ?> <span style="color:#c0392b;font-weight:600;">(<?= $ng[$r['id']] ?> NG)</span><?php endif; ?><?php endforeach; ?>
                 <?php if ($checkers): ?> &middot; Checker <?= htmlspecialchars(implode(', ', $checkers)) ?><?php endif; ?>
             </div>
         </div>
@@ -121,13 +121,13 @@ $backQuery = $_SERVER['QUERY_STRING'] ?? '';
         <?php else: ?>
             <span class="cs-status cs-status-submitted">All OK</span>
         <?php endif; ?>
-        <span class="signoff-badge <?= $allDone ? 'done' : 'waiting' ?>"><?= $allDone ? 'Selesai' : 'Menunggu Foreman' ?></span>
+        <span class="signoff-badge <?= $allDone ? 'done' : 'waiting' ?>"><?= $allDone ? 'Done' : 'Waiting for Foreman' ?></span>
         <?php $dayUrl = cs_daily_export_url($pdo, 'fopump_check_list.php', (int)$department_id, $day, 'view_fopump_check_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : '')); ?>
-        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export PDF harian tanggal ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
+        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export daily PDF for this date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
         <a href="view_fopump_check_detail.php?date=<?= htmlspecialchars($day) ?>&back=<?= urlencode($backQuery) ?>" class="cs-view-btn">View &rarr;</a>
     </div>
     <?php endforeach; ?>
-    <?php if (!$byDay): ?><div class="empty-state">Tidak ada FO Pump Check Sheet untuk <?= $monthNames[$month] . ' ' . $year ?>.</div><?php endif; ?>
+    <?php if (!$byDay): ?><div class="empty-state">No FO Pump Check Sheets for <?= $monthNames[$month] . ' ' . $year ?>.</div><?php endif; ?>
 </div>
 
 <script src="assets/js/filter-autosubmit.js"></script>

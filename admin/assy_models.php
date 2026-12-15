@@ -57,7 +57,7 @@ if (($_GET['action'] ?? '') === 'delete' && isset($_GET['id'])) {
     $used = $pdo->prepare('SELECT COUNT(*) FROM t_assy_header WHERE model_id = ?');
     $used->execute([$mid]);
     if ((int)$used->fetchColumn() > 0) {
-        $error = 'Tidak bisa dihapus: model ini sudah dipakai di checksheet. Nonaktifkan (Deactivate) saja.';
+        $error = 'Cannot delete: this model is already used in a checksheet. Deactivate it instead.';
     } else {
         try {
             $pdo->beginTransaction();
@@ -68,7 +68,7 @@ if (($_GET['action'] ?? '') === 'delete' && isset($_GET['id'])) {
             exit;
         } catch (PDOException $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
-            $error = 'Tidak bisa dihapus: model ini masih dipakai. Nonaktifkan (Deactivate) saja.';
+            $error = 'Cannot delete: this model is still in use. Deactivate it instead.';
         }
     }
 }
@@ -133,9 +133,9 @@ require __DIR__ . '/../includes/app_top.php';
         <?php foreach ($rows as $row): ?>
         <tr>
             <td>
-                <a class="model-link" href="assy_checklist_items.php?model_id=<?= (int)$row['id'] ?>" title="Lihat Checking Item model ini"><?= htmlspecialchars($row['name']) ?></a>
+                <a class="model-link" href="assy_checklist_items.php?model_id=<?= (int)$row['id'] ?>" title="View this model's Checking Items"><?= htmlspecialchars($row['name']) ?></a>
                 <?php if (empty($row['configured'])): ?>
-                    <span class="badge badge-new" title="Model baru — checking item masih default, belum disesuaikan ke standar">Baru · belum diset</span>
+                    <span class="badge badge-new" title="New model — checking items are still the defaults, not yet set to the standard">New · not set</span>
                 <?php endif; ?>
             </td>
             <td><?= (int)$row['sort_order'] ?></td>
@@ -143,7 +143,7 @@ require __DIR__ . '/../includes/app_top.php';
             <td class="row-actions">
                 <a href="assy_checklist_items.php?model_id=<?= (int)$row['id'] ?>">Setting Item</a>
                 <?php if (empty($row['configured'])): ?>
-                    <a href="assy_models.php?action=configure&id=<?= $row['id'] ?>" title="Tandai model ini sudah disesuaikan ke standar">Tandai sudah diset</a>
+                    <a href="assy_models.php?action=configure&id=<?= $row['id'] ?>" title="Mark this model as set to the standard">Mark as set</a>
                 <?php endif; ?>
                 <a href="assy_models.php?action=edit&id=<?= $row['id'] ?>">Edit</a>
                 <a href="assy_models.php?action=toggle&id=<?= $row['id'] ?>"><?= $row['is_active'] ? 'Deactivate' : 'Activate' ?></a>

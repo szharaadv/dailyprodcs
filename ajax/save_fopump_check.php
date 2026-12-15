@@ -16,14 +16,14 @@ $role = user_signoff_role(); // 'checker' | 'foreman' | 'supervisor' | 'admin' |
 
 if (!in_array($role, ['checker', 'foreman', 'supervisor', 'admin'], true)) {
     http_response_code(403);
-    echo json_encode(['error' => 'Peran akun Anda tidak diizinkan mengisi checksheet ini.']);
+    echo json_encode(['error' => 'Your account role is not allowed to fill this checksheet.']);
     exit;
 }
 // A role that signs a line needs a real m_user id (the Admin session has none,
 // and Admin only edits/corrects — it never stamps a signature line).
 if ($role !== 'admin' && $uid <= 0) {
     http_response_code(403);
-    echo json_encode(['error' => 'Sesi tidak valid.']);
+    echo json_encode(['error' => 'Invalid session.']);
     exit;
 }
 
@@ -36,7 +36,7 @@ $rows           = $input['rows'] ?? [];
 
 if (!$department_id || !$model_id) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 
@@ -46,7 +46,7 @@ if (!$department_id || !$model_id) {
 if (in_array($role, ['foreman', 'supervisor'], true) && !is_admin()
     && !in_array($department_id, _signoff_user_dept_ids($pdo, $uid, 'fopump_check_list.php'), true)) {
     http_response_code(403);
-    echo json_encode(['error' => 'Anda bukan approver FO Pump Check untuk departemen ini.']);
+    echo json_encode(['error' => 'You are not an FO Pump Check approver for this department.']);
     exit;
 }
 
@@ -149,13 +149,13 @@ if ($status === 'submitted' && in_array($role, ['checker', 'foreman'], true)) {
         $recipients = $rStmt->fetchAll();
 
         if ($recipients) {
-            $who = (string)($me['name'] ?? 'Seseorang');
-            $subject = "[FO Pump Check] Menunggu sign-off $nextTitle — $modelName";
+            $who = (string)($me['name'] ?? 'Someone');
+            $subject = "[FO Pump Check] Waiting for $nextTitle sign-off — $modelName";
             $safe = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-            $html = "<p>Checksheet <b>FO Pump Check</b> model <b>{$safe($modelName)}</b> sudah ditandatangani <b>{$safe($who)}</b> ("
-                . $safe(ucfirst($role)) . ") dan menunggu sign-off <b>{$safe($nextTitle)}</b>.</p>"
-                . "<p>Silakan login untuk memeriksa dan menandatangani.</p>";
-            $text = "Checksheet FO Pump Check model $modelName menunggu sign-off $nextTitle (setelah $who).";
+            $html = "<p>Checksheet <b>FO Pump Check</b> model <b>{$safe($modelName)}</b> has been signed by <b>{$safe($who)}</b> ("
+                . $safe(ucfirst($role)) . ") and is waiting for sign-off by <b>{$safe($nextTitle)}</b>.</p>"
+                . "<p>Please sign in to review and sign.</p>";
+            $text = "FO Pump Check checksheet for model $modelName is waiting for $nextTitle sign-off (after $who).";
             foreach ($recipients as $r) {
                 send_notification($r['email'], $r['name'], $subject, $html, $text);
             }

@@ -125,6 +125,9 @@ $check_date = $draft ? $draft['tanggal'] : $selected_date;
 // fillable once the user gives the weekend reason right after login (offday_reason.php).
 $fill_block = fill_day_block($pdo, (int)($department['id'] ?? 0), $check_date);
 $fill_blocked = $fill_block && $fill_block['code'] === 'holiday';
+// Admin / Super Admin may pick any past date for a NEW record (server: admin_backdate_date()).
+$admin_pick = is_admin() && !$draft && !$catchup_tanggal && !$editing_unlocked;
+if ($admin_pick) $fill_blocked = false; // the server still rejects a holiday date on save
 
 $base_url = '';
 $active_nav = 'checksheet';
@@ -138,20 +141,22 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <?php if ($fill_blocked): ?>
-    <div class="alert alert-error"><b>Tanggal libur.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
+    <div class="alert alert-error"><b>Holiday.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
     <?php elseif ($editing_unlocked): ?>
     <div class="alert alert-ok">Editing a past record (<?= htmlspecialchars($draft['tanggal']) ?>). Changes save back to that same date.</div>
     <?php elseif ($catchup_tanggal): ?>
     <div class="alert alert-ok">Catching up on a missed day (<?= htmlspecialchars($catchup_tanggal) ?>).  </div>
+    <?php elseif ($admin_pick): ?>
+    <div class="alert alert-ok">Admin mode: you can pick a past date to backdate this check sheet. Holidays stay locked.</div>
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Tanggal</label>
-            <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
+            <label>Date</label>
+            <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>"<?php if (!$admin_pick): ?> min="<?= date('Y-m-d') ?>"<?php endif; ?>>
         </div>
 
         <div class="field-block">
-            <label>Kondisi</label>
+            <label>Condition</label>
             <select id="f_condition">
                 <?php foreach ($conditions as $c): ?>
                     <option value="<?= $c['id'] ?>" <?= $c['id'] == $selected_condition_id ? 'selected' : '' ?>>
@@ -164,7 +169,7 @@ require __DIR__ . '/includes/app_top.php';
         <?php render_checker_field('Checked by'); ?>
 
         <div class="field-block">
-            <label>Jam Cek</label>
+            <label>Check Time</label>
             <?php
             $jamOptions = ['06:30', '07:30', '10:00', '13:00', '15:00', '16:00'];
             $jamVal = ($draft && $draft['jam']) ? substr($draft['jam'], 0, 5) : '06:30';
@@ -204,13 +209,13 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="checklist-tbody">
-                <tr><td colspan="9" class="empty">Memuat data…</td></tr>
+                <tr><td colspan="9" class="empty">Loading data…</td></tr>
             </tbody>
         </table>
     </div>
 
     <div class="actions">
-        <div class="progress-label" id="progress-label">Memuat…</div>
+        <div class="progress-label" id="progress-label">Loading…</div>
         <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
         <button type="button" class="btn btn-draft" id="btn-draft" <?= $fill_blocked ? 'disabled' : '' ?>>Save as Draft</button>
         <button type="button" class="btn btn-submit" id="btn-submit" <?= $fill_blocked ? 'disabled' : '' ?>>Submit</button>

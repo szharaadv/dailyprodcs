@@ -195,7 +195,7 @@ require __DIR__ . '/../includes/app_top.php';
             <td><?= htmlspecialchars($row['standard_min'] ?? '') ?></td>
             <td><?= htmlspecialchars($row['standard_max'] ?? '') ?></td>
             <td><?= (int)$row['sort_order'] ?></td>
-            <td><?= !empty($row['blocked']) ? '<span class="badge badge-off">Tidak perlu</span>' : '<span class="badge badge-ok">Wajib</span>' ?></td>
+            <td><?= !empty($row['blocked']) ? '<span class="badge badge-off">Not needed</span>' : '<span class="badge badge-ok">Required</span>' ?></td>
             <td><?= $row['is_active'] ? '<span class="badge badge-ok">Active</span>' : '<span class="badge badge-off">Inactive</span>' ?></td>
             <td class="row-actions">
                 <a href="assy_checklist_items.php?model_id=<?= $selected_model_id ?>&action=edit&id=<?= $row['id'] ?>">Edit</a>

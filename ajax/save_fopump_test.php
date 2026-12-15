@@ -20,7 +20,7 @@ $rows            = $input['rows'] ?? [];
 
 if (!$department_id || !$model_id || !$checker_id || empty($rows)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 

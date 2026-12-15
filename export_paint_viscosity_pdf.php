@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='paint_viscosity_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -70,8 +70,8 @@ $labelOf = fn($it) => trim(($it['process_name'] ?? '') . ' / ' . $it['product_na
 // Foreman & Supervisor are picked on the sheet itself (dropdowns under the grid),
 // so the footer shows those recorded signers — same as Bake Oven.
 $signs = signoff_footer_recorded_html($pdo, 't_paint_viscosity_header', [
-    ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
-    ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+    ['col' => 'foreman_id',    'title' => 'Checked by', 'role' => 'Foreman'],
+    ['col' => 'supervisor_id', 'title' => 'Approved by', 'role' => 'Supervisor'],
 ], (int)($hdr['id'] ?? 0), 'paint_viscosity');
 
 if ($isDaily) {
@@ -82,9 +82,9 @@ if ($isDaily) {
         $rowsHtml .= '<tr><td class="c">' . $n . '</td><td>' . $e($labelOf($it)) . '</td>'
             . '<td class="c">' . $e($stdOf($it)) . '</td><td class="c">' . $e($v !== '' ? $v : '-') . '</td></tr>';
     }
-    $body = '<div class="banner">Paint Viscosity &nbsp;|&nbsp; Tanggal: ' . $e($date) . ' &nbsp;|&nbsp; Checker: ' . $e($hdr['checker'] ?? '-') . '</div>'
+    $body = '<div class="banner">Paint Viscosity &nbsp;|&nbsp; Date: ' . $e($date) . ' &nbsp;|&nbsp; Checker: ' . $e($hdr['checker'] ?? '-') . '</div>'
         . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>Process / Product</th><th style="width:140px;">Standard</th><th style="width:120px;">Actual</th></tr></thead><tbody>'
-        . ($items ? $rowsHtml : '<tr><td colspan="4" class="c">Belum ada item.</td></tr>')
+        . ($items ? $rowsHtml : '<tr><td colspan="4" class="c">No items yet.</td></tr>')
         . '</tbody></table>' . $signs;
     $orientation = 'portrait';
 } else {
@@ -103,7 +103,7 @@ if ($isDaily) {
     }
     $body = '<div class="banner">Paint Viscosity Check</div>'
         . '<table class="grid"><thead>' . $head . '</thead><tbody>'
-        . ($items ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 3) . '" class="c">Belum ada item.</td></tr>')
+        . ($items ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 3) . '" class="c">No items yet.</td></tr>')
         . '</tbody></table>' . $signs;
     $orientation = 'landscape';
 }
@@ -116,6 +116,6 @@ pdf_render([
     'backHref'     => 'view_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data Paint Viscosity untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No Paint Viscosity data for ' . $periodLabel . '.',
     'pages'        => [['period' => $periodLabel, 'pageNo' => 1, 'total' => 1, 'body' => $body]],
 ]);

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/calendar_lib.php';
 require_admin();
 $pdo = get_db();
 
@@ -65,7 +66,7 @@ try {
     $st->execute([$year]);
     $offdayNotes = $st->fetchAll();
 } catch (Throwable $e) { /* table not created yet */ }
-$offdayJenis = ['lembur' => 'Lembur', 'ganti_hari' => 'Ganti hari kerja', 'view' => 'View'];
+$offdayJenis = offday_jenis_labels();
 
 $yearsStmt = $pdo->query('SELECT DISTINCT YEAR(tanggal) y FROM m_holiday ORDER BY y');
 $years = $yearsStmt->fetchAll(PDO::FETCH_COLUMN);
@@ -150,25 +151,25 @@ require __DIR__ . '/../includes/app_top.php';
 </table>
 </div>
 
-<h3 class="admin-form-title" style="margin-top:28px;">Sabtu / Minggu yang diisi (<?= $year ?>)</h3>
-<p class="admin-form-hint">Libur di kalender atas tetap dikunci. Sabtu/Minggu biasa: setiap orang yang login wajib mengisi keterangan masuk kerja dulu (sekali per hari), baru bisa mengisi check sheet. Sabtu/Minggu tidak dihitung "terlewat".</p>
+<h3 class="admin-form-title" style="margin-top:28px;">Weekend work (<?= $year ?>)</h3>
+<p class="admin-form-hint">Holidays in the calendar above stay locked. On a plain Saturday/Sunday everyone who signs in must first give a reason for working (once per day) before filling check sheets. Weekends never count as "missed".</p>
 <div class="table-scroll">
 <table class="admin-table">
     <thead>
-        <tr><th>Tanggal</th><th>Hari</th><th>Nama</th><th>Alasan</th><th>Keterangan</th><th>Diisi jam</th></tr>
+        <tr><th>Date</th><th>Day</th><th>Name</th><th>Reason</th><th>Note</th><th>Time</th></tr>
     </thead>
     <tbody>
         <?php foreach ($offdayNotes as $n): ?>
         <tr>
             <td><?= htmlspecialchars(date('d/m/Y', strtotime($n['tanggal']))) ?></td>
-            <td><?= (int)date('N', strtotime($n['tanggal'])) === 6 ? 'Sabtu' : 'Minggu' ?></td>
+            <td><?= (int)date('N', strtotime($n['tanggal'])) === 6 ? 'Saturday' : 'Sunday' ?></td>
             <td><?= htmlspecialchars($n['user_name'] ?? '-') ?><?php if (!empty($n['user_title'])): ?> <small style="color:var(--fg-3)"><?= htmlspecialchars($n['user_title']) ?></small><?php endif; ?></td>
             <td><span class="badge badge-ok"><?= htmlspecialchars($offdayJenis[$n['jenis']] ?? $n['jenis']) ?></span></td>
             <td><?= htmlspecialchars($n['keterangan'] ?? '-') ?></td>
             <td><?= htmlspecialchars(date('H:i', strtotime($n['created_at']))) ?></td>
         </tr>
         <?php endforeach; ?>
-        <?php if (!$offdayNotes): ?><tr><td colspan="6" class="empty">Belum ada Sabtu/Minggu yang diisi di <?= $year ?>.</td></tr><?php endif; ?>
+        <?php if (!$offdayNotes): ?><tr><td colspan="6" class="empty">No weekend work recorded in <?= $year ?>.</td></tr><?php endif; ?>
     </tbody>
 </table>
 </div>

@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='painting_prod_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -83,12 +83,12 @@ foreach ($headers as $h) {
             . '</tr>';
     }
     $body = '<div class="banner">Worker: ' . $e($h['pekerja'] ?? '-') . ' &nbsp;|&nbsp; Shift: ' . $e($h['shift_label'] ?? '-')
-        . ' &nbsp;|&nbsp; Tanggal: ' . $e($h['tanggal']) . '</div>'
+        . ' &nbsp;|&nbsp; Date: ' . $e($h['tanggal']) . '</div>'
         . '<table class="data"><thead><tr>'
         . '<th style="width:34px;">No</th><th>Model</th><th style="width:55px;">CB</th><th style="width:55px;">FOT</th>'
         . '<th style="width:55px;">FW</th><th style="width:55px;">PART</th><th style="width:65px;">OTHERS</th><th style="width:180px;">Remarks</th>'
         . '</tr></thead><tbody>'
-        . ($lines ? $rowsHtml : '<tr><td colspan="7" class="c">Tidak ada baris.</td><td>' . $remarksHtml . '</td></tr>')
+        . ($lines ? $rowsHtml : '<tr><td colspan="7" class="c">No rows.</td><td>' . $remarksHtml . '</td></tr>')
         . '</tbody></table>'
         . '<div class="summary">Total &mdash; CB: ' . $tcb . ' &nbsp; FOT: ' . $tfot . ' &nbsp; FW: ' . $tfw
         . ' &nbsp; PART: ' . $tpart . ' &nbsp; OTHERS: ' . $tothers . '</div>'
@@ -102,8 +102,8 @@ pdf_render([
     'meta'         => pdf_doc_meta($section, 'PAINTING DAILY REPORT'),
     'logo'         => pdf_logo_data_uri(),
     'backHref'     => 'view_painting_prod_checksheets.php',
-    'toolbarLabel' => $periodLabel . ' (' . $total . ' hari)',
+    'toolbarLabel' => $periodLabel . ' (' . $total . ' days)',
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data Painting Daily Report untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No Painting Daily Report data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

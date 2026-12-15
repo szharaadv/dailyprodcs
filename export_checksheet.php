@@ -17,7 +17,7 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$section_id]);
 $section = $stmt->fetch();
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 
 $title = trim((string)($section['doc_title'] ?? '')) !== ''
     ? $section['doc_title']
@@ -101,8 +101,8 @@ echo "\xEF\xBB\xBF";
     </tr>
     <tr><td class="docb-label">Revisi</td><td class="docb-val"><?= $e($section['doc_rev']) ?></td></tr>
     <tr>
-        <td colspan="<?= $titleSpan ?>" rowspan="2" class="month">Bulan : <?= $e($monthLabel) ?></td>
-        <td class="docb-label">Tgl</td><td class="docb-val"><?= $e($section['doc_date']) ?></td>
+        <td colspan="<?= $titleSpan ?>" rowspan="2" class="month">Month : <?= $e($monthLabel) ?></td>
+        <td class="docb-label">Date</td><td class="docb-val"><?= $e($section['doc_date']) ?></td>
     </tr>
     <tr><td class="docb-label">Halaman</td><td class="docb-val">1 / 1</td></tr>
 </table>

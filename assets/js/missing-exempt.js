@@ -21,7 +21,7 @@
         });
         let data = {};
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to save.');
     }
 
     function changed() {
@@ -47,14 +47,14 @@
         if (btn.classList.contains('js-exempt-add')) {
             const what = d.label ? `${d.label} — ${shown}` : shown;
             const reason = window.prompt(
-                `Tandai ${what} sebagai TIDAK ADA PENGERJAAN?\n` +
-                'Tanggal ini tidak akan dihitung missing lagi (bisa dibatalkan).\n\nKeterangan:',
-                'Tidak ada pengerjaan'
+                `Mark ${what} as NO PRODUCTION?\n` +
+                'This date will no longer count as missing (can be undone).\n\nReason:',
+                'No production'
             );
             if (reason === null) return; // cancelled
             payload = { ...base, action: 'add', reason: reason.trim() };
         } else {
-            if (!window.confirm(`Batalkan tanda "tidak ada pengerjaan" untuk ${shown}?\nTanggal ini akan dihitung missing lagi.`)) return;
+            if (!window.confirm(`Undo "no production" for ${shown}?\nThis date will count as missing again.`)) return;
             payload = { ...base, action: 'remove' };
         }
 

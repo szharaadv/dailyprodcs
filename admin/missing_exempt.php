@@ -85,7 +85,7 @@ if ($tableOk) {
 }
 
 $monthNames = [1 => 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-$dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+$dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 $sheetName = fn($r) => ($labels[$r['scope']] ?? $r['scope']) . ($r['ref_name'] ? ' — ' . $r['ref_name'] : '');
 
 // ---- CSV export (opens in Excel) ----
@@ -94,11 +94,11 @@ if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Disposition: attachment; filename="tidak_ada_pengerjaan_' . $year . ($month ? sprintf('_%02d', $month) : '') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows the dash correctly
-    fputcsv($out, ['Department', 'Tanggal', 'Hari', 'Checksheet', 'Alasan / jawaban dept', 'Status'], ';');
+    fputcsv($out, ['Department', 'Date', 'Day', 'Checksheet', 'Reason / dept answer', 'Status'], ';');
     foreach ($rows as $r) {
         fputcsv($out, [
             $r['dept_name'], date('d/m/Y', strtotime($r['tanggal'])), $dayNames[(int)date('w', strtotime($r['tanggal']))],
-            $sheetName($r), $r['reason'], $r['reason'] === MISSING_EXEMPT_UNCONFIRMED ? 'Belum dikonfirmasi' : 'Sudah dikonfirmasi',
+            $sheetName($r), missing_exempt_reason_label($r['reason']), $r['reason'] === MISSING_EXEMPT_UNCONFIRMED ? 'Not confirmed' : 'Confirmed',
         ], ';');
     }
     exit;
@@ -116,7 +116,7 @@ $periodLabel = ($month ? $monthNames[$month] . ' ' : '') . $year;
 $filterBits = [];
 foreach ($depts as $d) if ((int)$d['id'] === $deptId) $filterBits[] = 'Department: ' . $d['name'];
 if ($scope !== '') $filterBits[] = 'Checksheet: ' . $labels[$scope];
-if ($status !== '') $filterBits[] = 'Status: ' . ($status === 'open' ? 'Belum dikonfirmasi' : 'Sudah dikonfirmasi');
+if ($status !== '') $filterBits[] = 'Status: ' . ($status === 'open' ? 'Not confirmed' : 'Confirmed');
 $fmtDate = fn($d) => date('d/m/Y', strtotime($d));
 $dayOf = fn($d) => $dayNames[(int)date('w', strtotime($d))];
 
@@ -125,7 +125,7 @@ if (($_GET['print'] ?? '') === '1'):
 ?>
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<title>Report Tidak Ada Pengerjaan — <?= $h($periodLabel) ?></title>
+<title>No Production Days Report — <?= $h($periodLabel) ?></title>
 <style>
 @page { size: A4 portrait; margin: 0; }
 * { box-sizing: border-box; }
@@ -159,40 +159,40 @@ td.answer { height: 30px; }
 @media print { body { background: #fff; } .page { margin: 0; width: auto; min-height: 0; } .toolbar { display: none; } }
 </style></head>
 <body>
-<div class="toolbar"><button onclick="window.print()">Print</button> <button onclick="window.close()">Tutup</button></div>
+<div class="toolbar"><button onclick="window.print()">Print</button> <button onclick="window.close()">Close</button></div>
 <div class="page">
     <div class="doc-head">
         <div>
-            <h1>REPORT TANGGAL TIDAK ADA PENGERJAAN</h1>
+            <h1>NO PRODUCTION DAYS REPORT</h1>
             <div class="sub">Periode <?= $h($periodLabel) ?><?= $filterBits ? ' · ' . $h(implode(' · ', $filterBits)) : '' ?></div>
         </div>
-        <div class="meta">Dicetak <?= date('d/m/Y H:i') ?><br>oleh <?= $h(current_user()['name'] ?? '-') ?></div>
+        <div class="meta">Printed <?= date('d/m/Y H:i') ?><br>by <?= $h(current_user()['name'] ?? '-') ?></div>
     </div>
 
     <?php if ($byDept): ?>
     <div class="summary">
         <?php foreach ($byDept as $name => $s): ?>
-        <div><?= $h($name) ?>: <b><?= (int)$s['total'] ?></b> tanggal · <span class="open"><?= (int)$s['open'] ?> belum dikonfirmasi</span></div>
+        <div><?= $h($name) ?>: <b><?= (int)$s['total'] ?></b> dates · <span class="open"><?= (int)$s['open'] ?> not confirmed</span></div>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>
 
-    <?php if (!$rows): ?><p>Tidak ada tanggal untuk filter ini.</p><?php endif; ?>
+    <?php if (!$rows): ?><p>No dates for this filter.</p><?php endif; ?>
     <?php
     $grouped = [];
     foreach ($rows as $r) $grouped[$r['dept_name'] ?? '-'][] = $r;
     foreach ($grouped as $dname => $list): ?>
-    <h2>Department <?= $h($dname) ?> (<?= count($list) ?> tanggal)</h2>
+    <h2>Department <?= $h($dname) ?> (<?= count($list) ?> dates)</h2>
     <table>
-        <thead><tr><th>No</th><th>Tanggal</th><th>Checksheet</th><th>Alasan / jawaban dept</th><th>Status</th></tr></thead>
+        <thead><tr><th>No</th><th>Date</th><th>Checksheet</th><th>Reason / dept answer</th><th>Status</th></tr></thead>
         <tbody>
         <?php foreach ($list as $i => $r): $open = $r['reason'] === MISSING_EXEMPT_UNCONFIRMED; ?>
         <tr>
             <td class="no"><?= $i + 1 ?></td>
             <td class="date"><b><?= $fmtDate($r['tanggal']) ?></b><br><span class="muted"><?= $dayOf($r['tanggal']) ?></span></td>
             <td class="sheet"><?= $h($labels[$r['scope']] ?? $r['scope']) ?><?php if ($r['ref_name']): ?><br><span class="muted"><?= $h($r['ref_name']) ?></span><?php endif; ?></td>
-            <td class="answer"><?= $open ? '' : $h($r['reason']) ?></td>
-            <td class="status <?= $open ? 'open' : 'done' ?>"><?= $open ? 'Belum dikonfirmasi' : 'Sudah' ?></td>
+            <td class="answer"><?= $open ? '' : $h(missing_exempt_reason_label($r['reason'])) ?></td>
+            <td class="status <?= $open ? 'open' : 'done' ?>"><?= $open ? 'Not confirmed' : 'Confirmed' ?></td>
         </tr>
         <?php endforeach; ?>
         </tbody>
@@ -200,8 +200,8 @@ td.answer { height: 30px; }
     <?php endforeach; ?>
 
     <div class="sign">
-        <div>Dibuat oleh,<div class="line"><?= $h(current_user()['name'] ?? '') ?><br><span class="muted">Super Admin</span></div></div>
-        <div>Dikonfirmasi oleh,<div class="line">&nbsp;<br><span class="muted">Dept. terkait</span></div></div>
+        <div>Made by,<div class="line"><?= $h(current_user()['name'] ?? '') ?><br><span class="muted">Super Admin</span></div></div>
+        <div>Confirmed by,<div class="line">&nbsp;<br><span class="muted">Related dept.</span></div></div>
     </div>
 </div>
 <script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>
@@ -212,8 +212,8 @@ endif;
 
 $base_url = '../';
 $active_nav = 'mgmt-missing-exempt';
-$page_title = 'Tidak Ada Pengerjaan';
-$page_subtitle = 'Management · Tanggal yang belum diisi / tidak ada pengerjaan (tidak dihitung missing)';
+$page_title = 'No Production Days';
+$page_subtitle = 'Management · Dates not filled / no production (not counted as missing)';
 require __DIR__ . '/../includes/app_top.php';
 ?>
 <style>
@@ -246,19 +246,19 @@ require __DIR__ . '/../includes/app_top.php';
 </style>
 
 <?php if (!$tableOk): ?>
-<div class="alert alert-error">Tabel <b>t_missing_exempt</b> belum ada. Jalankan <code>db/migrations/2026_12_missing_exempt.sql</code> di database ini.</div>
+<div class="alert alert-error">Table <b>t_missing_exempt</b> does not exist yet. Run <code>db/migrations/2026_12_missing_exempt.sql</code> on this database.</div>
 <?php endif; ?>
-<?php if (isset($_GET['restored'])): ?><div class="alert alert-ok">Tanggal dikembalikan — sekarang muncul lagi sebagai missing dan bisa diisi.</div><?php endif; ?>
-<?php if (isset($_GET['saved'])): ?><div class="alert alert-ok">Alasan disimpan.</div><?php endif; ?>
+<?php if (isset($_GET['restored'])): ?><div class="alert alert-ok">Date restored — it shows as missing again and can be filled.</div><?php endif; ?>
+<?php if (isset($_GET['saved'])): ?><div class="alert alert-ok">Reason saved.</div><?php endif; ?>
 <?php if (isset($_GET['pulled'])): ?><div class="alert alert-ok">
     <?= (int)$_GET['pulled'] > 0
-        ? (int)$_GET['pulled'] . ' tanggal belum diisi dimasukkan ke daftar (dari ' . $h($fmtDate($_GET['from'] ?? 'now')) . ' s/d kemarin).'
-        : 'Tidak ada tanggal baru yang belum diisi — semua sudah terisi atau sudah ada di daftar.' ?>
+        ? (int)$_GET['pulled'] . ' unfilled dates added to the list (from ' . $h($fmtDate($_GET['from'] ?? 'now')) . ' to yesterday).'
+        : 'No new unfilled dates — everything is filled or already in the list.' ?>
 </div><?php endif; ?>
 
 <p class="mx-hint">
-    Tanggal di sini tidak dihitung missing. Tanyakan ke department terkait, lalu tulis jawabannya di kolom <b>Alasan</b>.
-    Kalau ternyata ada pengerjaan dan perlu diisi, klik <b>Kembalikan</b>: tanggal muncul lagi sebagai missing dan bisa di-Request / diisi.
+    Dates here are not counted as missing. Ask the related department, then write their answer in the <b>Reason</b> column.
+    If there was production after all and it needs filling, click <b>Restore</b>: the date shows as missing again and can be requested / filled.
 </p>
 
 <div class="filter-export-bar mx-bar">
@@ -267,7 +267,7 @@ require __DIR__ . '/../includes/app_top.php';
             <div class="form-row">
                 <label>Department</label>
                 <select name="department_id" onchange="this.form.submit()">
-                    <option value="0">Semua</option>
+                    <option value="0">All</option>
                     <?php foreach ($depts as $d): ?>
                     <option value="<?= (int)$d['id'] ?>" <?= $deptId === (int)$d['id'] ? 'selected' : '' ?>><?= $h($d['name']) ?></option>
                     <?php endforeach; ?>
@@ -276,7 +276,7 @@ require __DIR__ . '/../includes/app_top.php';
             <div class="form-row">
                 <label>Checksheet</label>
                 <select name="scope" onchange="this.form.submit()">
-                    <option value="">Semua</option>
+                    <option value="">All</option>
                     <?php foreach ($labels as $k => $l): ?>
                     <option value="<?= $h($k) ?>" <?= $scope === $k ? 'selected' : '' ?>><?= $h($l) ?></option>
                     <?php endforeach; ?>
@@ -285,15 +285,15 @@ require __DIR__ . '/../includes/app_top.php';
             <div class="form-row">
                 <label>Status</label>
                 <select name="status" onchange="this.form.submit()">
-                    <option value="">Semua</option>
-                    <option value="open" <?= $status === 'open' ? 'selected' : '' ?>>Belum dikonfirmasi</option>
-                    <option value="done" <?= $status === 'done' ? 'selected' : '' ?>>Sudah dikonfirmasi</option>
+                    <option value="">All</option>
+                    <option value="open" <?= $status === 'open' ? 'selected' : '' ?>>Not confirmed</option>
+                    <option value="done" <?= $status === 'done' ? 'selected' : '' ?>>Confirmed</option>
                 </select>
             </div>
             <div class="form-row">
                 <label>Month</label>
                 <select name="month" onchange="this.form.submit()">
-                    <option value="0">Semua bulan</option>
+                    <option value="0">All months</option>
                     <?php foreach ($monthNames as $i => $n): ?>
                     <option value="<?= $i ?>" <?= $month === $i ? 'selected' : '' ?>><?= $n ?></option>
                     <?php endforeach; ?>
@@ -317,16 +317,16 @@ require __DIR__ . '/../includes/app_top.php';
 
 <div class="mx-pull">
     <div class="mx-pull-text">
-        <b>Tarik tanggal yang belum diisi</b>
-        <span>Semua hari kerja yang belum diisi di semua checksheet masuk ke daftar ini sebagai "belum dikonfirmasi". Hari ini tidak ikut.</span>
+        <b>Pull in unfilled dates</b>
+        <span>Every unfilled working day in every checksheet is added to this list as "not confirmed". Today is not included.</span>
     </div>
     <form method="post" action="missing_exempt.php?<?= $h($qs) ?>" class="mx-pull-form"
-          onsubmit="return confirm('Masukkan semua tanggal yang belum diisi (dari tanggal ini s/d kemarin) ke daftar ini? Tanggal tersebut tidak akan muncul lagi sebagai missing sampai dikembalikan.');">
+          onsubmit="return confirm('Add every unfilled date (from this date to yesterday) to this list? Those dates will not show as missing until restored.');">
         <input type="hidden" name="action" value="pull">
-        <span>Mulai</span>
+        <span>From</span>
         <input type="date" name="from" value="<?= $h(date('Y') . '-01-01') ?>" max="<?= date('Y-m-d', strtotime('-1 day')) ?>" required>
         <span>s/d kemarin</span>
-        <button type="submit" class="btn">Tarik tanggal</button>
+        <button type="submit" class="btn">Pull in dates</button>
     </form>
 </div>
 
@@ -335,9 +335,9 @@ require __DIR__ . '/../includes/app_top.php';
     <?php foreach ($byDept as $name => $s): ?>
     <div class="mx-card">
         <div class="mx-card-name"><?= $h($name) ?></div>
-        <div class="mx-card-num"><?= (int)$s['total'] ?> tanggal</div>
-        <span class="mx-open"><?= (int)$s['open'] ?> belum dikonfirmasi</span> ·
-        <span class="mx-done"><?= (int)$s['total'] - (int)$s['open'] ?> sudah</span>
+        <div class="mx-card-num"><?= (int)$s['total'] ?> dates</div>
+        <span class="mx-open"><?= (int)$s['open'] ?> not confirmed</span> ·
+        <span class="mx-done"><?= (int)$s['total'] - (int)$s['open'] ?> confirmed</span>
     </div>
     <?php endforeach; ?>
 </div>
@@ -348,38 +348,38 @@ require __DIR__ . '/../includes/app_top.php';
     <thead>
         <tr>
             <th>Department</th>
-            <th>Tanggal</th>
+            <th>Date</th>
             <th>Checksheet</th>
             <th>Status</th>
-            <th>Alasan / jawaban dept</th>
-            <th>Ditandai oleh</th>
+            <th>Reason / dept answer</th>
+            <th>Marked by</th>
             <th style="width:1%;"></th>
         </tr>
     </thead>
     <tbody>
     <?php if (!$rows): ?>
-        <tr><td colspan="7" style="text-align:center;color:var(--fg-3);padding:24px;">Tidak ada tanggal untuk filter ini.</td></tr>
+        <tr><td colspan="7" style="text-align:center;color:var(--fg-3);padding:24px;">No dates for this filter.</td></tr>
     <?php endif; ?>
     <?php foreach ($rows as $r): $open = $r['reason'] === MISSING_EXEMPT_UNCONFIRMED; ?>
         <tr id="row-<?= (int)$r['id'] ?>">
             <td><?= $h($r['dept_name'] ?? '-') ?></td>
             <td style="white-space:nowrap;"><b><?= $fmtDate($r['tanggal']) ?></b><br><small><?= $dayOf($r['tanggal']) ?></small></td>
             <td><?= $h($labels[$r['scope']] ?? $r['scope']) ?><?php if ($r['ref_name']): ?><br><small><?= $h($r['ref_name']) ?></small><?php endif; ?></td>
-            <td><span class="mx-status <?= $open ? 'open' : 'done' ?>"><?= $open ? 'Belum dikonfirmasi' : 'Sudah' ?></span></td>
+            <td><span class="mx-status <?= $open ? 'open' : 'done' ?>"><?= $open ? 'Not confirmed' : 'Confirmed' ?></span></td>
             <td>
                 <form method="post" action="missing_exempt.php?<?= $h($qs) ?>" class="mx-reason">
                     <input type="hidden" name="action" value="reason">
                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                     <input type="text" name="reason" maxlength="255" class="<?= $open ? 'is-open' : '' ?>"
-                           value="<?= $open ? '' : $h($r['reason']) ?>"
-                           placeholder="<?= $open ? 'Tulis jawaban dept…' : '' ?>">
-                    <button type="submit" class="btn btn-secondary">Simpan</button>
+                           value="<?= $open ? '' : $h(missing_exempt_reason_label($r['reason'])) ?>"
+                           placeholder="<?= $open ? 'Write the dept answer…' : '' ?>">
+                    <button type="submit" class="btn btn-secondary">Save</button>
                 </form>
             </td>
             <td style="white-space:nowrap;"><?= $h($r['created_by_name'] ?? '-') ?><br><small><?= $h(date('d/m/Y H:i', strtotime($r['created_at']))) ?></small></td>
             <td>
                 <form method="post" action="missing_exempt.php?<?= $h($qs) ?>" style="margin:0;"
-                      onsubmit="return confirm('Kembalikan <?= $h($fmtDate($r['tanggal'])) ?> sebagai missing supaya bisa diisi?');">
+                      onsubmit="return confirm('Restore <?= $h($fmtDate($r['tanggal'])) ?> as missing so it can be filled?');">
                     <input type="hidden" name="action" value="restore">
                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                     <button type="submit" class="btn btn-secondary" style="white-space:nowrap;">&#8634; Kembalikan</button>

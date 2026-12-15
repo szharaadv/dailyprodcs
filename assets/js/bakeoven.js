@@ -42,7 +42,7 @@ function renderHead(days, month, year, holidays, missedDays, exempt) {
         scope: 'bakeoven', departmentId: DEPARTMENT_ID, refId: ovenSelect.value,
         label: ovenSelect.options[ovenSelect.selectedIndex]?.text || 'Bake Oven',
     };
-    let html = '<th class="bo-corner-cell"><span class="bo-corner-text">Waktu<br>Pengecekan</span></th>';
+    let html = '<th class="bo-corner-cell"><span class="bo-corner-text">Check<br>Time</span></th>';
     for (let d = 1; d <= days; d++) {
         const { cls, title } = getDayInfo(d, month, year, holidays, null);
         const x = exemptDayDecor(d, month, year, exempt, missedDays.has(d), opts);
@@ -115,9 +115,9 @@ async function loadMonth() {
     const month = monthSelect.value;
     const year = yearSelect.value;
 
-    tbody.innerHTML = '<tr><td class="empty">Memuat data…</td></tr>';
+    tbody.innerHTML = '<tr><td class="empty">Loading data…</td></tr>';
     if (!ovenId) {
-        tableHead.innerHTML = '<th class="bo-corner-cell"><span class="bo-corner-text">Waktu<br>Pengecekan</span></th>';
+        tableHead.innerHTML = '<th class="bo-corner-cell"><span class="bo-corner-text">Check<br>Time</span></th>';
         tbody.innerHTML = '<tr><td class="empty">No ovens set up for this department yet.</td></tr>';
         currentTimes = [];
         return;

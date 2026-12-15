@@ -97,7 +97,7 @@ function renderRows(items, details) {
 }
 
 async function loadMonth() {
-    tbody.innerHTML = '<tr><td colspan="11" class="empty">Memuat data…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="empty">Loading data…</td></tr>';
 
     const res = await fetch(`ajax/get_3s3t_month.php?department_id=${DEPARTMENT_ID}&month=${monthSelect.value}&year=${yearSelect.value}`);
     const data = await res.json();
@@ -188,7 +188,7 @@ function closeRemarksModal() {
 
 async function openRemarksModal(itemId, itemLabel) {
     remarksModalItemId = itemId;
-    remarksModalTitle.textContent = itemLabel || 'Keterangan / Tindakan Perbaikan';
+    remarksModalTitle.textContent = itemLabel || 'Remarks / Corrective Action';
     const btn = tbody.querySelector(`.t3-remarks-btn[data-item-id="${itemId}"]`);
     remarksTextarea.value = btn?.classList.contains('has-note') ? (btn.getAttribute('title') || '') : '';
     remarksModal.style.display = 'flex';
@@ -198,7 +198,7 @@ async function openRemarksModal(itemId, itemLabel) {
     const res = await fetch(`ajax/get_3s3t_remarks_history.php?department_id=${DEPARTMENT_ID}&item_id=${itemId}`);
     const data = await res.json();
     const history = data.history || [];
-    const monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     remarksHistoryList.innerHTML = history.length
         ? history.map(h => `<div class="t3-remarks-history-row">
               <div class="t3-remarks-history-period">${monthNames[h.month]} ${h.year}</div>

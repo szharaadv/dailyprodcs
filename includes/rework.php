@@ -20,10 +20,10 @@ const REWORK_ROUTE = 'rework_list.php';
 function rework_statuses(): array
 {
     return [
-        'hold'   => ['label' => 'HOLD',   'cls' => 'rw-hold',   'desc' => 'Ditahan, menunggu rework'],
-        'rework' => ['label' => 'REWORK', 'cls' => 'rw-rework', 'desc' => 'Sudah di-rework, menunggu cek ulang'],
-        'ok'     => ['label' => 'OK',     'cls' => 'rw-ok',     'desc' => 'Lolos cek ulang, di-release'],
-        'scrap'  => ['label' => 'SCRAP',  'cls' => 'rw-scrap',  'desc' => 'Tidak bisa dipakai, dibuang'],
+        'hold'   => ['label' => 'HOLD',   'cls' => 'rw-hold',   'desc' => 'On hold, waiting for rework'],
+        'rework' => ['label' => 'REWORK', 'cls' => 'rw-rework', 'desc' => 'Reworked, waiting for re-inspection'],
+        'ok'     => ['label' => 'OK',     'cls' => 'rw-ok',     'desc' => 'Passed re-inspection, released'],
+        'scrap'  => ['label' => 'SCRAP',  'cls' => 'rw-scrap',  'desc' => 'Not usable, scrapped'],
     ];
 }
 
@@ -49,13 +49,13 @@ function rework_transitions(string $status): array
 {
     $all = [
         'hold' => [
-            'rework' => ['label' => 'Rework selesai', 'note' => 'Tindakan rework yang dilakukan', 'decider' => false],
-            'scrap'  => ['label' => 'Scrap',          'note' => 'Alasan di-scrap',                'decider' => true],
+            'rework' => ['label' => 'Rework done', 'note' => 'Rework action taken', 'decider' => false],
+            'scrap'  => ['label' => 'Scrap',          'note' => 'Reason for scrap',                'decider' => true],
         ],
         'rework' => [
-            'ok'     => ['label' => 'Cek ulang OK · Release', 'note' => 'Hasil cek ulang',            'decider' => true],
-            'hold'   => ['label' => 'Masih NG · Rework lagi', 'note' => 'Temuan saat cek ulang',      'decider' => true],
-            'scrap'  => ['label' => 'Scrap',                  'note' => 'Alasan di-scrap',            'decider' => true],
+            'ok'     => ['label' => 'Re-inspection OK · Release', 'note' => 'Re-inspection result',            'decider' => true],
+            'hold'   => ['label' => 'Still NG · Rework again', 'note' => 'Findings at re-inspection',      'decider' => true],
+            'scrap'  => ['label' => 'Scrap',                  'note' => 'Reason for scrap',            'decider' => true],
         ],
     ];
     $out = [];

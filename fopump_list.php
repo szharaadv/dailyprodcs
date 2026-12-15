@@ -104,6 +104,9 @@ $selected_date = $editing_unlocked ? $editing_tanggal
 // fillable once the user gives the weekend reason right after login (offday_reason.php).
 $fill_block = fill_day_block($pdo, (int)($department['id'] ?? 0), $selected_date);
 $fill_blocked = $fill_block && $fill_block['code'] === 'holiday';
+// Admin / Super Admin may pick any past date for a NEW record (server: admin_backdate_date()).
+$admin_pick = is_admin() && !$draft && !$catchup_tanggal && !$editing_unlocked;
+if ($admin_pick) $fill_blocked = false; // the server still rejects a holiday date on save
 
 $base_url = '';
 $active_nav = 'checksheet';
@@ -117,28 +120,30 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <?php if ($fill_blocked): ?>
-    <div class="alert alert-error"><b>Tanggal libur.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
+    <div class="alert alert-error"><b>Holiday.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
     <?php elseif ($editing_unlocked): ?>
     <div class="alert alert-ok">Editing a past record (<?= htmlspecialchars($selected_date) ?>). Changes save back to that same date.</div>
     <?php elseif ($catchup_tanggal): ?>
     <div class="alert alert-ok">Catching up on a missed day (<?= htmlspecialchars($catchup_tanggal) ?>).  </div>
+    <?php elseif ($admin_pick): ?>
+    <div class="alert alert-ok">Admin mode: you can pick a past date to backdate this check sheet. Holidays stay locked.</div>
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Tanggal</label>
-            <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
+            <label>Date</label>
+            <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>"<?php if (!$admin_pick): ?> min="<?= date('Y-m-d') ?>"<?php endif; ?>>
         </div>
         <div class="field-block">
-            <label>Karyawan</label>
-            <input type="number" id="f_employee" min="0" placeholder="Jumlah">
+            <label>Employees</label>
+            <input type="number" id="f_employee" min="0" placeholder="Count">
         </div>
         <div class="field-block">
             <label>Working Time (minutes)</label>
-            <input type="number" id="f_working_time" min="0" placeholder="mis. 480">
+            <input type="number" id="f_working_time" min="0" placeholder="e.g. 480">
         </div>
         <div class="field-block">
             <label>Shift</label>
-            <input type="text" id="f_shift" placeholder="mis. SHIFT 1, LS 1">
+            <input type="text" id="f_shift" placeholder="e.g. SHIFT 1, LS 1">
         </div>
         <div class="field-block">
             <label>Operator</label>

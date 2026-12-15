@@ -301,7 +301,7 @@ function icon(string $name): string
             <a class="nav-subitem <?= $active_nav === 'mgmt-section-docs' ? 'active' : '' ?>" href="<?= $base_url ?>admin/section_docs.php">Document Numbers</a>
             <a class="nav-subitem <?= $active_nav === 'mgmt-notifications' ? 'active' : '' ?>" href="<?= $base_url ?>admin/notifications.php">Notifications</a>
             <a class="nav-subitem <?= $active_nav === 'mgmt-dashboard-settings' ? 'active' : '' ?>" href="<?= $base_url ?>admin/dashboard_settings.php">Dashboard Settings</a>
-            <a class="nav-subitem <?= $active_nav === 'mgmt-missing-exempt' ? 'active' : '' ?>" href="<?= $base_url ?>admin/missing_exempt.php">Tidak Ada Pengerjaan</a>
+            <a class="nav-subitem <?= $active_nav === 'mgmt-missing-exempt' ? 'active' : '' ?>" href="<?= $base_url ?>admin/missing_exempt.php">No Production Days</a>
             <?php endif; ?>
         </div>
         <?php endif; ?>

@@ -134,12 +134,12 @@ require __DIR__ . '/../includes/app_top.php';
                         <option value="Foreman"></option>
                         <option value="Supervisor"></option>
                     </datalist>
-                    <p class="import-hint">Untuk sign-off FO Pump Check, gunakan tepat: <b>Operator</b>/<b>Staff</b> (Checker), <b>Foreman</b>, atau <b>Supervisor</b>.</p>
+                    <p class="import-hint">For FO Pump Check sign-off, use exactly: <b>Operator</b>/<b>Staff</b> (Checker), <b>Foreman</b>, or <b>Supervisor</b>.</p>
                 </div>
                 <div class="form-row">
                     <label>Email (optional)</label>
-                    <input type="email" name="email" value="<?= htmlspecialchars($editRow['email'] ?? '') ?>" placeholder="nama@yanmar.com">
-                    <p class="import-hint">Hanya untuk notifikasi saat checksheet sampai ke level sign-off orang ini. Kosongkan = notifikasi di aplikasi saja.</p>
+                    <input type="email" name="email" value="<?= htmlspecialchars($editRow['email'] ?? '') ?>" placeholder="name@yanmar.com">
+                    <p class="import-hint">Only for notifications when a checksheet reaches this person's sign-off level. Leave empty = in-app notifications only.</p>
                 </div>
                 <div class="form-row">
                     <label>App Role</label>

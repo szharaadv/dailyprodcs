@@ -9,12 +9,12 @@ require_once __DIR__ . '/includes/auth.php';
 header('Content-Type: text/html; charset=utf-8');
 
 $rows = [];
-$ok = fn($b) => $b ? '<b style="color:#1f7a3d">OK</b>' : '<b style="color:#c0392b">BELUM</b>';
+$ok = fn($b) => $b ? '<b style="color:#1f7a3d">OK</b>' : '<b style="color:#c0392b">NO</b>';
 
 // 1. Who is logged in
 $u = current_user();
-$rows[] = ['Login', $u ? $ok(true) : $ok(false), $u ? 'role = <b>' . htmlspecialchars($u['role'] ?? '-') . '</b>' : 'belum login — login dulu lalu buka halaman ini lagi'];
-$rows[] = ['Role superadmin', $ok(function_exists('is_superadmin') && is_superadmin()), 'tombol ✕ hanya muncul untuk role superadmin'];
+$rows[] = ['Login', $u ? $ok(true) : $ok(false), $u ? 'role = <b>' . htmlspecialchars($u['role'] ?? '-') . '</b>' : 'not signed in — sign in, then open this page again'];
+$rows[] = ['Role superadmin', $ok(function_exists('is_superadmin') && is_superadmin()), 'the ✕ button only shows for the superadmin role'];
 
 // 2. New files present + actually new
 $files = [
@@ -30,7 +30,7 @@ foreach ($files as $f => $needle) {
     $path = __DIR__ . '/' . $f;
     $exists = is_file($path);
     $isNew = $exists && ($needle === null || strpos((string)file_get_contents($path), $needle) !== false);
-    $info = !$exists ? 'file tidak ada di server' : (!$isNew ? 'file ada tapi masih VERSI LAMA' : 'versi baru · diubah ' . date('d/m/Y H:i', filemtime($path)));
+    $info = !$exists ? 'file not on the server' : (!$isNew ? 'file exists but is still the OLD VERSION' : 'new version · modified ' . date('d/m/Y H:i', filemtime($path)));
     $rows[] = ['File ' . $f, $ok($isNew), $info];
 }
 
@@ -38,20 +38,20 @@ foreach ($files as $f => $needle) {
 try {
     $pdo = get_db();
     $n = $pdo->query('SELECT COUNT(*) FROM t_missing_exempt')->fetchColumn();
-    $rows[] = ['Tabel t_missing_exempt', $ok(true), "ada · $n tanggal ditandai"];
+    $rows[] = ['Tabel t_missing_exempt', $ok(true), "exists · $n dates marked"];
 } catch (Throwable $e) {
-    $rows[] = ['Tabel t_missing_exempt', $ok(false), 'belum ada — jalankan db/migrations/2026_12_missing_exempt.sql'];
+    $rows[] = ['Tabel t_missing_exempt', $ok(false), 'missing — run db/migrations/2026_12_missing_exempt.sql'];
 }
 
 // 4. PHP opcache may keep serving the old file for a while
 $oc = function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
-$rows[] = ['PHP OPcache', $oc && !empty($oc['opcache_enabled']) ? 'aktif' : 'tidak aktif', $oc && !empty($oc['opcache_enabled']) ? 'kalau file sudah baru tapi tampilan belum berubah: restart Apache/PHP' : ''];
+$rows[] = ['PHP OPcache', $oc && !empty($oc['opcache_enabled']) ? 'on' : 'off', $oc && !empty($oc['opcache_enabled']) ? 'if the files are new but the page has not changed: restart Apache/PHP' : ''];
 
 $rows[] = ['Lokasi folder', '', htmlspecialchars(__DIR__)];
 $rows[] = ['Database', '', htmlspecialchars(DB_NAME)];
 ?>
 <!doctype html><html><head><meta charset="utf-8"><title>Cek tombol ✕</title>
 <style>body{font-family:system-ui,sans-serif;padding:20px}td{padding:6px 12px;border-bottom:1px solid #eee}</style></head>
-<body><h2>Cek tombol ✕ (tidak ada pengerjaan)</h2><table>
+<body><h2>Check the ✕ button (no production)</h2><table>
 <?php foreach ($rows as $r): ?><tr><td><?= $r[0] ?></td><td><?= $r[1] ?></td><td><?= $r[2] ?></td></tr><?php endforeach; ?>
-</table><p style="color:#888">Hapus file cek_exempt.php dari server setelah selesai.</p></body></html>
+</table><p style="color:#888">Delete cek_exempt.php from the server when done.</p></body></html>

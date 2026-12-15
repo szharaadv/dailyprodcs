@@ -18,7 +18,7 @@ function build_checksheet_breadcrumb(PDO $pdo, array $department, string $curren
     // the group crumb leading to that group's own sheet picker.
     if ($group !== '') {
         $groupHref = 'select_group.php?department_id=' . $department['id'] . '&group=' . urlencode($group);
-        $crumbs[] = ['label' => $group, 'href' => $groupHref, 'title' => 'Check sheet lain di ' . $group];
+        $crumbs[] = ['label' => $group, 'href' => $groupHref, 'title' => 'Other check sheets in ' . $group];
         if ($current) {
             $crumbs[] = ['label' => $current['name'], 'href' => null]; // this page
         }
@@ -31,7 +31,7 @@ function build_checksheet_breadcrumb(PDO $pdo, array $department, string $curren
         // The department crumb opens that department's check sheet list; the Home
         // button (left) is the one that goes back to all departments.
         'href'  => 'select_section.php?department_id=' . $department['id'],
-        'title' => 'Check sheet lain di ' . $department['name'],
+        'title' => 'Other check sheets in ' . $department['name'],
     ];
 
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM m_checksheet_section WHERE department_id = ? AND is_active = 1');

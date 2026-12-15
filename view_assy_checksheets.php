@@ -195,7 +195,7 @@ require __DIR__ . '/includes/app_top.php';
                     // sheets submitted before an item was added. Not an error.
                     $vClass = 'cs-item-badge cs-item-muted';
                     $vText = "{$vItems} / {$vExp} item";
-                    $vTitle = 'Checksheet lama: dibuat sebelum item ke-' . $vExp . ' ditambahkan ke model (bukan error).';
+                    $vTitle = 'Older checksheet: made before item #' . $vExp . ' was added to the model (not an error).';
                 } elseif ($vExp && $vItems > $vExp) {
                     $vClass = 'cs-item-badge cs-item-warn';
                     $vText = "&#9888; {$vItems} / {$vExp} item (lebih)";
@@ -208,7 +208,7 @@ require __DIR__ . '/includes/app_top.php';
         </div>
         <span class="cs-status cs-status-submitted">Submitted</span>
         <?php $dayUrl = cs_daily_export_url($pdo, 'assembly_list.php', (int)$selected_department_id, $row['tanggal'], 'view_assy_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : '')); ?>
-        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export PDF harian tanggal ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
+        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export daily PDF for this date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
         <?php if (is_admin()): ?>
             <a class="cs-view-btn-sm" href="assembly_list.php?edit_id=<?= $row['id'] ?>">Edit</a>
         <?php else: ?>

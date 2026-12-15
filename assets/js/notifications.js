@@ -49,7 +49,7 @@
         const body = document.createElement('div'); body.className = 'toast-body'; body.appendChild(title);
         if (n.body) { const t = document.createElement('div'); t.className = 'toast-text'; t.textContent = n.body; body.appendChild(t); }
         const icon = document.createElement('div'); icon.className = 'toast-icon'; icon.textContent = '🔔';
-        const close = document.createElement('button'); close.className = 'toast-close'; close.setAttribute('aria-label', 'Tutup'); close.innerHTML = '&times;';
+        const close = document.createElement('button'); close.className = 'toast-close'; close.setAttribute('aria-label', 'Close'); close.innerHTML = '&times;';
         el.append(icon, body, close);
         toastLayer().appendChild(el);
         requestAnimationFrame(() => el.classList.add('show'));
@@ -67,7 +67,7 @@
         const item = document.createElement('div'); item.className = 'notif-item unread';
         const top = document.createElement('div'); top.className = 'notif-item-top';
         const type = document.createElement('span'); type.className = 'notif-type notif-type-' + (n.type || 'info'); type.textContent = cap(n.type);
-        const time = document.createElement('span'); time.className = 'notif-time'; time.textContent = 'baru saja';
+        const time = document.createElement('span'); time.className = 'notif-time'; time.textContent = 'just now';
         top.append(type, time);
         const title = document.createElement('div'); title.className = 'notif-item-title'; title.textContent = n.title || '';
         item.append(top, title);

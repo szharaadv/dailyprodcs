@@ -19,7 +19,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='fopump_reject_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -45,7 +45,7 @@ if ($h) {
     }
     $body = '<div class="banner">Daily Reject &mdash; ' . $e($periodLabel) . ($h['target'] !== null ? ' &nbsp;|&nbsp; Target: ' . $e($h['target']) : '') . '</div>'
         . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>Model</th><th style="width:90px;">Quantity</th><th>Remarks</th></tr></thead><tbody>'
-        . ($lines ? $rowsHtml : '<tr><td colspan="4" class="c">Tidak ada data reject.</td></tr>')
+        . ($lines ? $rowsHtml : '<tr><td colspan="4" class="c">No reject data.</td></tr>')
         . '</tbody></table>'
         . '<div class="summary">Total Reject: ' . $tot . '</div>'
         . signoff_footer_html($pdo, 'fopump_reject', (int)$h['id']);
@@ -60,6 +60,6 @@ pdf_render([
     'backHref'     => 'view_fopump_reject_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data reject untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No reject data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

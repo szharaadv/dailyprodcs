@@ -164,27 +164,27 @@ require __DIR__ . '/includes/app_top.php';
 <?php if ($error): ?><div class="alert alert-error"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 <?php if (isset($_GET['revised'])): ?>
     <div class="alert alert-ok"><?= (int)$_GET['revised'] > 0
-        ? (int)$_GET['revised'] . ' item direvisi. Nilai checksheet diperbarui dan riwayat tersimpan.'
-        : 'Tidak ada perubahan disimpan.' ?></div>
+        ? (int)$_GET['revised'] . ' items revised. Checksheet values updated and history saved.'
+        : 'No changes saved.' ?></div>
 <?php endif; ?>
 
 <form method="get" class="rev-card rev-filters">
     <div class="rev-field">
-        <label>Tanggal</label>
+        <label>Date</label>
         <input type="date" name="f_date" value="<?= htmlspecialchars($f_date) ?>">
     </div>
     <div class="rev-field">
         <label>Model</label>
         <select name="f_model_id">
-            <option value="0">— Semua Model —</option>
+            <option value="0">— All Models —</option>
             <?php foreach ($models as $m): ?>
                 <option value="<?= $m['id'] ?>" <?= $m['id'] == $f_model ? 'selected' : '' ?>><?= htmlspecialchars($m['name']) ?></option>
             <?php endforeach; ?>
         </select>
     </div>
-    <label class="rev-check"><input type="checkbox" name="all" value="1" <?= $show_all ? 'checked' : '' ?>> Tampilkan semua engine</label>
+    <label class="rev-check"><input type="checkbox" name="all" value="1" <?= $show_all ? 'checked' : '' ?>> Show all engines</label>
     <div class="rev-filter-actions">
-        <button type="submit" class="btn">Cari</button>
+        <button type="submit" class="btn">Search</button>
         <a href="assy_engine_revision.php" class="btn btn-secondary">Reset</a>
     </div>
 </form>
@@ -195,7 +195,7 @@ require __DIR__ . '/includes/app_top.php';
         <div class="rev-section-title">Daftar Engine <span class="rev-count-pill"><?= count($engines) ?></span></div>
         <div class="table-scroll">
         <table class="admin-table">
-            <thead><tr><th>Tanggal</th><th>Model</th><th>No. Engine</th><th>Status</th><th>Revisi</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Model</th><th>Engine No.</th><th>Status</th><th>Revisions</th><th></th></tr></thead>
             <tbody>
                 <?php foreach ($engines as $e): ?>
                 <tr class="<?= $e['id'] == $selected_header ? 'row-selected' : '' ?>">
@@ -212,7 +212,7 @@ require __DIR__ . '/includes/app_top.php';
                     </td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$engines): ?><tr><td colspan="6" class="empty">Tidak ada engine NG untuk filter ini. Centang "Tampilkan semua engine" untuk melihat semuanya.</td></tr><?php endif; ?>
+                <?php if (!$engines): ?><tr><td colspan="6" class="empty">No NG engines for this filter. Tick "Show all engines" to see everything.</td></tr><?php endif; ?>
             </tbody>
         </table>
         </div>
@@ -242,7 +242,7 @@ require __DIR__ . '/includes/app_top.php';
             <table class="admin-table rev-items">
                 <thead><tr>
                     <th>Checking Item</th><th>Std Min</th><th>Std Max</th>
-                    <th>Nilai Lama</th><th>Status</th><th>Nilai Baru</th><th>Catatan</th>
+                    <th>Old Value</th><th>Status</th><th>New Value</th><th>Notes</th>
                 </tr></thead>
                 <tbody>
                     <?php foreach ($engineItems as $it): $ng = $it['verdict'] === 'NG'; ?>
@@ -253,15 +253,15 @@ require __DIR__ . '/includes/app_top.php';
                         <td class="rev-old <?= $ng ? 'val-ng' : '' ?>"><?= htmlspecialchars($it['actual_result'] ?? '-') ?></td>
                         <td><?= $it['verdict'] === null ? '-' : ($ng ? '<span class="badge badge-off">NG</span>' : '<span class="badge badge-ok">OK</span>') ?></td>
                         <td><input type="text" name="new_value[<?= $it['item_id'] ?>]" placeholder="<?= $ng ? 'nilai rework' : '' ?>" autocomplete="off"></td>
-                        <td><input type="text" name="note[<?= $it['item_id'] ?>]" placeholder="opsional" autocomplete="off"></td>
+                        <td><input type="text" name="note[<?= $it['item_id'] ?>]" placeholder="optional" autocomplete="off"></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
             </div>
             <div class="rev-actions">
-                <span class="rev-hint">Isi <b>Nilai Baru</b> hanya untuk item yang direvisi. Nilai lama & baru akan tersimpan sebagai riwayat.</span>
-                <button type="submit" class="btn">Simpan Revisi</button>
+                <span class="rev-hint">Fill <b>New Value</b> only for revised items. Old & new values are saved as history.</span>
+                <button type="submit" class="btn">Save Revision</button>
             </div>
         </form>
 
@@ -269,7 +269,7 @@ require __DIR__ . '/includes/app_top.php';
         <h4 class="rev-hist-title">Riwayat Revisi</h4>
         <div class="table-scroll">
         <table class="admin-table">
-            <thead><tr><th>Waktu</th><th>Checking Item</th><th>Lama</th><th></th><th>Baru</th><th>Oleh</th><th>Catatan</th></tr></thead>
+            <thead><tr><th>Time</th><th>Checking Item</th><th>Old</th><th></th><th>New</th><th>By</th><th>Notes</th></tr></thead>
             <tbody>
                 <?php foreach ($history as $r): ?>
                 <tr>

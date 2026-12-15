@@ -47,16 +47,39 @@ $extra_css = ['rework.css'];
 require __DIR__ . '/includes/app_top.php';
 ?>
 
-<div class="rw-detail-top no-print">
-    <a href="view_rework_tags.php" class="rw-link">← Semua tag</a>
-    <?php if (!empty($_GET['new'])): ?>
-        <span class="rw-flash">✓ Tag <?= htmlspecialchars($tag['tag_no']) ?> dibuat. Cetak dan tempel kartunya di part.</span>
-    <?php endif; ?>
-    <button type="button" class="btn btn-draft" onclick="window.print()">🖨 Cetak kartu</button>
+<div class="rwn-toolbar no-print">
+    <a href="view_rework_tags.php" class="rwn-back">← All tags</a>
+    <button type="button" class="rwn-ghost" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print card
+    </button>
 </div>
+<?php if (!empty($_GET['new'])): ?>
+<div class="rwn-flash no-print">
+    <span class="rwn-flash-icon">✓</span>
+    <span><b>Tag <?= htmlspecialchars($tag['tag_no']) ?> created.</b> Print the card and attach it to the part.</span>
+</div>
+<?php endif; ?>
 
-<div class="rw-detail">
+<!-- Summary of this tag -->
+<section class="rwn-hero rwn-hero-<?= $tag['status'] ?> no-print">
+    <span class="rw-pill rw-pill-lg <?= $s['cls'] ?>"><?= $s['label'] ?></span>
+    <span class="rwn-hero-main">
+        <span class="rwn-hero-no"><?= htmlspecialchars($tag['tag_no']) ?></span>
+        <b><?= htmlspecialchars($tag['model']) ?> · <?= htmlspecialchars($tag['part_name']) ?></b>
+        <small><?= htmlspecialchars($s['desc']) ?></small>
+    </span>
+    <span class="rwn-hero-facts">
+        <span><small>Qty</small><b><?= (int)$tag['qty'] ?></b></span>
+        <span><small>OP</small><b><?= htmlspecialchars($tag['op'] ?? '') !== '' ? htmlspecialchars($tag['op']) : '-' ?></b></span>
+        <span><small>Production</small><b><?= rework_date_id($tag['tanggal']) ?></b></span>
+    </span>
+</section>
+
+<div class="rw-detail rwn-detail">
     <!-- The card, as printed -->
+    <div class="rwn-card-frame">
+    <div class="rwn-frame-label no-print">Physical card · print preview</div>
     <div class="rw-card rw-print-card">
         <div class="rw-card-box">
             <div class="rw-card-title">IDENTIFICATION</div>
@@ -67,7 +90,7 @@ require __DIR__ . '/includes/app_top.php';
                 <dt>PART NAME</dt><dd><?= htmlspecialchars($tag['part_name']) ?></dd>
                 <dt>OP</dt><dd><?= htmlspecialchars($tag['op'] ?? '') !== '' ? htmlspecialchars($tag['op']) : '-' ?></dd>
                 <dt>QTY</dt><dd><?= (int)$tag['qty'] ?></dd>
-                <dt>TGL. PRODUKSI</dt><dd><?= rework_date_id($tag['tanggal']) ?></dd>
+                <dt>PROD. DATE</dt><dd><?= rework_date_id($tag['tanggal']) ?></dd>
                 <dt>STATUS</dt><dd class="rw-card-status"><?= $s['label'] ?></dd>
             </dl>
             <div class="rw-card-company">PT. YADIN</div>
@@ -85,14 +108,12 @@ require __DIR__ . '/includes/app_top.php';
             </table>
         </div>
     </div>
+    </div>
 
     <!-- Flow, actions, approvals, history -->
     <div class="rw-side no-print">
-        <div class="checksheet-card">
-            <div class="rw-now">
-                <span class="rw-pill rw-pill-lg <?= $s['cls'] ?>"><?= $s['label'] ?></span>
-                <span><?= htmlspecialchars($s['desc']) ?></span>
-            </div>
+        <div class="rwn-panel">
+            <h3 class="rwn-h3">Status flow</h3>
             <ol class="rw-flow">
                 <?php foreach ($flow as $f): ?>
                     <li class="<?= $f['done'] ? 'is-done' : '' ?> <?= $f['key'] === $tag['status'] ? 'is-now' : '' ?> rw-flow-<?= $f['key'] ?>"><?= $f['label'] ?></li>
@@ -101,7 +122,7 @@ require __DIR__ . '/includes/app_top.php';
 
             <?php if ($next): ?>
                 <div class="rw-next">
-                    <div class="rw-next-label">Langkah berikutnya</div>
+                    <div class="rw-next-label">Next step</div>
                     <?php foreach ($next as $to => $t): ?>
                         <button type="button" class="btn <?= $to === 'scrap' ? 'btn-danger-outline' : ($to === 'hold' ? 'btn-draft' : 'btn-submit') ?>"
                                 data-rw-to="<?= $to ?>" data-rw-label="<?= htmlspecialchars($t['label']) ?>" data-rw-note="<?= htmlspecialchars($t['note']) ?>">
@@ -110,32 +131,32 @@ require __DIR__ . '/includes/app_top.php';
                     <?php endforeach; ?>
                 </div>
             <?php elseif (!$isFinal): ?>
-                <p class="rw-hint">Status ini menunggu keputusan Foreman / Supervisor (cek ulang).</p>
+                <p class="rw-hint">This status is waiting for the Foreman / Supervisor decision (re-inspection).</p>
             <?php else: ?>
-                <p class="rw-hint">Tag sudah ditutup (<?= $s['label'] ?>) pada <?= rework_dt_id($tag['closed_at']) ?>.</p>
+                <p class="rw-hint">Tag closed (<?= $s['label'] ?>) on <?= rework_dt_id($tag['closed_at']) ?>.</p>
             <?php endif; ?>
         </div>
 
-        <div class="checksheet-card">
-            <h3 class="rw-h3">Approval</h3>
+        <div class="rwn-panel">
+            <h3 class="rwn-h3">Approval</h3>
             <div class="rw-approvals">
                 <div class="rw-appr <?= $tag['foreman_at'] ? 'is-done' : '' ?>">
                     <span>Foreman</span>
-                    <b><?= $tag['foreman_at'] ? '✓ ' . htmlspecialchars($tag['foreman_name'] ?? '') : 'Belum' ?></b>
+                    <b><?= $tag['foreman_at'] ? '✓ ' . htmlspecialchars($tag['foreman_name'] ?? '') : 'Pending' ?></b>
                     <small><?= $tag['foreman_at'] ? rework_dt_id($tag['foreman_at']) : '' ?></small>
                     <?php if ($approveAs === 'foreman'): ?><button type="button" class="btn btn-submit btn-sm" data-rw-approve="foreman">Approve</button><?php endif; ?>
                 </div>
                 <div class="rw-appr <?= $tag['supervisor_at'] ? 'is-done' : '' ?>">
                     <span>Supervisor</span>
-                    <b><?= $tag['supervisor_at'] ? '✓ ' . htmlspecialchars($tag['supervisor_name'] ?? '') : ($tag['foreman_at'] ? 'Belum' : 'Setelah Foreman') ?></b>
+                    <b><?= $tag['supervisor_at'] ? '✓ ' . htmlspecialchars($tag['supervisor_name'] ?? '') : ($tag['foreman_at'] ? 'Pending' : 'After Foreman') ?></b>
                     <small><?= $tag['supervisor_at'] ? rework_dt_id($tag['supervisor_at']) : '' ?></small>
                     <?php if ($approveAs === 'supervisor'): ?><button type="button" class="btn btn-submit btn-sm" data-rw-approve="supervisor">Approve</button><?php endif; ?>
                 </div>
             </div>
         </div>
 
-        <div class="checksheet-card">
-            <h3 class="rw-h3">Riwayat</h3>
+        <div class="rwn-panel">
+            <h3 class="rwn-h3">History</h3>
             <ol class="rw-log">
                 <?php foreach (array_reverse($log) as $l): $ts = $statuses[$l['to_status']] ?? ['label' => strtoupper($l['to_status']), 'cls' => '']; ?>
                     <li>
@@ -144,7 +165,7 @@ require __DIR__ . '/includes/app_top.php';
                             <span class="rw-pill rw-pill-sm <?= $ts['cls'] ?>"><?= $ts['label'] ?></span>
                             <small><?= htmlspecialchars($l['user_name'] ?? '-') ?> · <?= rework_dt_id($l['created_at']) ?></small>
                         </div>
-                        <?php if (trim((string)$l['note']) !== ''): ?><div class="rw-log-note"><?= rework_text_html($l['note']) ?></div><?php endif; ?>
+                        <?php if (trim((string)$l['note']) !== ''): ?><div class="rw-log-note"><?= rework_text_html($l['note'] === 'Tag dibuat' ? 'Tag created' : $l['note']) ?></div><?php endif; ?>
                     </li>
                 <?php endforeach; ?>
             </ol>
@@ -158,8 +179,8 @@ require __DIR__ . '/includes/app_top.php';
     <textarea id="rw-dlg-note" class="rw-bullets" rows="4"></textarea>
     <div class="rw-error" role="alert"></div>
     <div class="rw-dlg-actions">
-        <button type="button" class="btn btn-draft rw-dlg-cancel">Batal</button>
-        <button type="button" class="btn btn-submit rw-dlg-ok">Simpan</button>
+        <button type="button" class="btn btn-draft rw-dlg-cancel">Cancel</button>
+        <button type="button" class="btn btn-submit rw-dlg-ok">Save</button>
     </div>
 </dialog>
 

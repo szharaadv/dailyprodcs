@@ -121,7 +121,7 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <?php if ($fill_blocked): ?>
-    <div class="alert alert-error"><b>Tanggal libur.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
+    <div class="alert alert-error"><b>Holiday.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
     <?php elseif ($editing_unlocked): ?>
     <div class="alert alert-ok">Editing a past record (<?= htmlspecialchars($selected_date) ?>). Changes save back to that same date.</div>
     <?php elseif ($catchup_tanggal): ?>
@@ -131,15 +131,15 @@ require __DIR__ . '/includes/app_top.php';
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Hari</label>
+            <label>Day</label>
             <input type="text" id="f_hari" readonly value="">
         </div>
         <div class="field-block">
-            <label>Tanggal</label>
+            <label>Date</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly value="<?= htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" <?php if ($is_admin_user): ?>data-plain<?php else: ?>min="<?= date('Y-m-d') ?>"<?php endif; ?>>
         </div>
         <div class="field-block">
-            <label>Diperiksa oleh</label>
+            <label>Checked by</label>
             <select id="f_pekerja">
                 <option value="">—</option>
                 <?php foreach ($workers as $w): ?>
@@ -157,8 +157,8 @@ require __DIR__ . '/includes/app_top.php';
             </select>
         </div>
         <div class="field-block">
-            <label>Karyawan</label>
-            <input type="number" id="f_employee" min="0" placeholder="Jumlah">
+            <label>Employees</label>
+            <input type="number" id="f_employee" min="0" placeholder="Count">
         </div>
     </div>
 

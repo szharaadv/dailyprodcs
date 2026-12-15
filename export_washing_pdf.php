@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='washing_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -71,10 +71,10 @@ foreach ($rows as $r) {
 }
 $body = '<div class="banner">Washing Machine &mdash; ' . $e($periodLabel) . '</div>'
     . '<table class="data"><thead><tr>'
-    . '<th style="width:40px;">Tgl</th><th>Ganti Air (Kuras)</th><th>Temperatur Air (&deg;C)</th>'
+    . '<th style="width:40px;">Date</th><th>Water Change (Drain)</th><th>Water Temperature (&deg;C)</th>'
     . '<th>Penambahan Gildaon YM08</th><th>Total Acid</th><th style="width:120px;">Checker (Foreman)</th><th style="width:120px;">Control (Supervisor)</th>'
     . '</tr></thead><tbody>'
-    . ($rows ? $rowsHtml : '<tr><td colspan="7" class="c">Belum ada isian untuk ' . $e($periodLabel) . '.</td></tr>')
+    . ($rows ? $rowsHtml : '<tr><td colspan="7" class="c">No entries yet for ' . $e($periodLabel) . '.</td></tr>')
     . '</tbody></table>'
     . signoff_footer_html($pdo, 'washing', (int)$hid);
 
@@ -86,6 +86,6 @@ pdf_render([
     'backHref'     => 'view_washing_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data Washing untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No Washing data for ' . $periodLabel . '.',
     'pages'        => [['period' => $periodLabel, 'pageNo' => 1, 'total' => 1, 'body' => $body]],
 ]);

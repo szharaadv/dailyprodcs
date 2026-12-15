@@ -19,12 +19,12 @@ if ($role === 'admin') {
 // 'checker' here = "Selesaikan bulan ini" (finalize) on a monthly grid.
 if (!in_array($role, ['checker', 'foreman', 'supervisor'], true)) {
     http_response_code(403);
-    echo json_encode(['error' => 'Peran Anda tidak bisa menandatangani.']);
+    echo json_encode(['error' => 'Your role cannot sign.']);
     exit;
 }
 if (!$header_id) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 
@@ -33,5 +33,5 @@ if (!empty($res['ok'])) {
     echo json_encode(['success' => true]);
 } else {
     http_response_code(409);
-    echo json_encode(['error' => $res['error'] ?? 'Sudah ditandatangani atau bukan record hari ini.']);
+    echo json_encode(['error' => $res['error'] ?? 'Already signed, or not today\'s record.']);
 }

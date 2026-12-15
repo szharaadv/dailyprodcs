@@ -69,7 +69,7 @@ if (!empty($export_route) && !empty($export_dept)) {
         [$__pdfEndpoint, $__pdfHasDaily] = $__pdfMap[$export_route];
         $__m = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
         $__y = (int)($_GET['year'] ?? date('Y'));
-        $__names = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        $__names = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         // Merge the monthly export with the page's own filter bar so Month/Year
         // aren't duplicated. The page sets $export_period_from_filter to:
         //   'both' -> page filters by Month + Year   (hide both pickers here)
@@ -143,13 +143,13 @@ if (!empty($export_route) && !empty($export_dept)) {
                     <?php if ($__hideMonth): ?>
                         <input type="hidden" name="month" value="<?= $__m ?>">
                     <?php else: ?>
-                        <label class="export-field"><span>Bulan</span><select name="month" class="export-select"><?= $__monthOptions ?></select></label>
+                        <label class="export-field"><span>Month</span><select name="month" class="export-select"><?= $__monthOptions ?></select></label>
                     <?php endif; ?>
                     <?php if ($__hideYear): ?>
                         <input type="hidden" name="year" value="<?= $__y ?>">
-                        <span class="export-field"><span>Tahun</span><span class="export-period-chip" style="<?= $__chip ?>"><?= $__y ?></span></span>
+                        <span class="export-field"><span>Year</span><span class="export-period-chip" style="<?= $__chip ?>"><?= $__y ?></span></span>
                     <?php else: ?>
-                        <label class="export-field"><span>Tahun</span><select name="year" class="export-select"><?= $__yearOptions ?></select></label>
+                        <label class="export-field"><span>Year</span><select name="year" class="export-select"><?= $__yearOptions ?></select></label>
                     <?php endif; ?>
                 <?php endif; ?>
                 <button type="submit" class="btn export-btn">Export Bulanan</button>
@@ -160,7 +160,7 @@ if (!empty($export_route) && !empty($export_dept)) {
                 <input type="hidden" name="mode" value="daily">
                 <input type="hidden" name="print" value="1">
                 <?php if ($__back !== ''): ?><input type="hidden" name="back" value="<?= htmlspecialchars($__back, ENT_QUOTES) ?>"><?php endif; ?>
-                <label class="export-field"><span>Tanggal</span><input type="date" name="date" value="<?= $__dailyDefault ?>" class="export-select"></label>
+                <label class="export-field"><span>Date</span><input type="date" name="date" value="<?= $__dailyDefault ?>" class="export-select"></label>
                 <button type="submit" class="btn btn-secondary export-btn">Export Harian</button>
             </form>
             <?php endif; ?>

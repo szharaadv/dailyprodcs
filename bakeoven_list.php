@@ -87,12 +87,12 @@ require_once __DIR__ . '/includes/breadcrumb.php';
 $breadcrumb = build_checksheet_breadcrumb($pdo, $department, 'bakeoven_list.php');
 require __DIR__ . '/includes/app_top.php';
 
-$monthNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 $years = range((int)date('Y') - 1, (int)date('Y') + 1);
 ?>
 
 <div class="checksheet-card">
-    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Mode edit data lama: semua hari di bulan ini bisa diubah selama izin edit masih aktif.</div>
+    <div class="alert alert-ok" id="unlock-banner" style="display:none;">Editing old data: every day this month can be changed while the edit permission is active.</div>
     <div class="form-grid-top">
         <div class="field-block">
             <label>Oven</label>
@@ -104,7 +104,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block">
-            <label>Bulan</label>
+            <label>Month</label>
             <select id="f_month">
                 <?php for ($m = 1; $m <= 12; $m++): ?>
                     <option value="<?= $m ?>" <?= $m == $selected_month ? 'selected' : '' ?>><?= $monthNames[$m] ?></option>
@@ -112,7 +112,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block">
-            <label>Tahun</label>
+            <label>Year</label>
             <select id="f_year">
                 <?php foreach ($years as $y): ?>
                     <option value="<?= $y ?>" <?= $y == $selected_year ? 'selected' : '' ?>><?= $y ?></option>
@@ -140,7 +140,7 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
                 </tr>
             </thead>
             <tbody id="bakeoven-tbody">
-                <tr><td class="empty">Memuat data…</td></tr>
+                <tr><td class="empty">Loading data…</td></tr>
             </tbody>
         </table>
     </div>
@@ -165,14 +165,14 @@ $years = range((int)date('Y') - 1, (int)date('Y') + 1);
             </select>
         </div>
         <div class="field-block" style="flex:1 1 260px;">
-            <label>Catatan</label>
+            <label>Notes</label>
             <textarea id="f_notes" rows="2"></textarea>
         </div>
     </div>
-    <p class="import-hint">Ketik suhu, lalu klik di luar kotak — otomatis tersimpan, tanpa tombol submit. Klik kotak Paraf untuk tanda tangan dengan akun Anda.</p>
+    <p class="import-hint">Type the temperature, then click outside the box — it saves automatically, no submit button. Click the Initial box to sign with your account.</p>
     <div class="grid-legend">
-        <span><i class="grid-legend-sw grid-legend-missed"></i> Terlewat &mdash; hari kerja yang belum diisi</span>
-        <span><i class="grid-legend-sw grid-legend-off"></i> Libur / akhir pekan &mdash; tidak perlu diisi</span>
+        <span><i class="grid-legend-sw grid-legend-missed"></i> Missed &mdash; working day not filled</span>
+        <span><i class="grid-legend-sw grid-legend-off"></i> Holiday / weekend &mdash; no need to fill</span>
     </div>
 </div>
 

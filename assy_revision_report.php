@@ -80,8 +80,8 @@ $printed_stamp = date('d/m/Y H:i');   // actual print time
 </head>
 <body>
 <div class="toolbar">
-    <a class="btn btn-back" href="assy_engine_revision.php?header_id=<?= (int)$id ?>">&larr; Kembali</a>
-    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF</button>
+    <a class="btn btn-back" href="assy_engine_revision.php?header_id=<?= (int)$id ?>">&larr; Back</a>
+    <button class="btn btn-print" onclick="window.print()">&#128424; Print / Save PDF</button>
 </div>
 
 <div class="sheet">
@@ -93,7 +93,7 @@ $printed_stamp = date('d/m/Y H:i');   // actual print time
         <div class="doc-meta-right">
             No. Engine: <b><?= e($header['no_engine'] ?: '-') ?></b><br>
             Dicetak: <?= e($printed_stamp) ?><br>
-            Oleh: <?= e($printed_by) ?>
+            By: <?= e($printed_by) ?>
         </div>
     </div>
 
@@ -115,10 +115,10 @@ $printed_stamp = date('d/m/Y H:i');   // actual print time
                 <th style="width:70px;">Std Max</th>
                 <th style="width:80px;">Nilai Lama</th>
                 <th style="width:24px;"></th>
-                <th style="width:80px;">Nilai Baru</th>
-                <th>Catatan</th>
-                <th style="width:110px;">Direvisi Oleh</th>
-                <th style="width:96px;">Waktu</th>
+                <th style="width:80px;">New Value</th>
+                <th>Notes</th>
+                <th style="width:110px;">Revised By</th>
+                <th style="width:96px;">Time</th>
             </tr>
         </thead>
         <tbody>
@@ -136,16 +136,16 @@ $printed_stamp = date('d/m/Y H:i');   // actual print time
                 <td><?= e(date('d/m/Y H:i', strtotime($r['revised_at']))) ?></td>
             </tr>
             <?php endforeach; ?>
-            <?php if (!$rows): ?><tr><td colspan="10" class="empty">Belum ada revisi untuk engine ini.</td></tr><?php endif; ?>
+            <?php if (!$rows): ?><tr><td colspan="10" class="empty">No revisions for this engine yet.</td></tr><?php endif; ?>
         </tbody>
     </table>
 
     <div class="sign">
-        <div class="box"><div>Dibuat oleh</div><div class="line"><b class="signer"><?= e($printed_by) ?></b><div class="role">Operator / Checker</div></div></div>
-        <div class="box"><div>Disetujui oleh</div><div class="line">Foreman / Supervisor</div></div>
+        <div class="box"><div>Made by</div><div class="line"><b class="signer"><?= e($printed_by) ?></b><div class="role">Operator / Checker</div></div></div>
+        <div class="box"><div>Approved by</div><div class="line">Foreman / Supervisor</div></div>
     </div>
 
-    <div class="foot">Dokumen ini dibuat otomatis dari sistem Daily Production Check Sheet.</div>
+    <div class="foot">This document was generated automatically by the Daily Production Check Sheet system.</div>
 </div>
 
 <?php if (($_GET['print'] ?? '') === '1'): ?>

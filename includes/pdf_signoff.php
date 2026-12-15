@@ -34,22 +34,22 @@ function signoff_chain(string $type, ?string $fillerTitle = null): array
     // FO Pump: filler (Operator) -> Foreman as final approver.
     if (in_array($type, ['fopump', 'fopump_check', 'fopump_test', 'fopump_reject'], true)) {
         return [
-            ['slot' => 'filler',  'title' => 'Dibuat oleh',   'role' => 'Operator'],
-            ['slot' => 'foreman', 'title' => 'Disetujui oleh', 'role' => 'Foreman'],
+            ['slot' => 'filler',  'title' => 'Made by',       'role' => 'Operator'],
+            ['slot' => 'foreman', 'title' => 'Approved by', 'role' => 'Foreman'],
         ];
     }
 
     // Painting & Assembling: a Supervisor filler approves with a single signature.
     if (strcasecmp((string)$fillerTitle, 'Supervisor') === 0) {
         return [
-            ['slot' => 'filler', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+            ['slot' => 'filler', 'title' => 'Approved by', 'role' => 'Supervisor'],
         ];
     }
 
     // Filler shown as Foreman; the Supervisor approves separately.
     return [
-        ['slot' => 'filler',     'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
-        ['slot' => 'supervisor', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+        ['slot' => 'filler',     'title' => 'Checked by', 'role' => 'Foreman'],
+        ['slot' => 'supervisor', 'title' => 'Approved by', 'role' => 'Supervisor'],
     ];
 }
 
@@ -149,15 +149,15 @@ function _signoff_cells_html(array $items): string
         } else {
             $inner .= '<div style="margin-top:40px;border-top:1px solid #333;padding-top:4px;min-width:170px;">'
                 . '(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</div>'
-                . '<div style="font-size:9.5px;color:#999;margin-top:2px;">Menunggu ' . $esc($it['role']) . '</div>';
+                . '<div style="font-size:9.5px;color:#999;margin-top:2px;">Waiting for ' . $esc($it['role']) . '</div>';
         }
         $cells .= '<div style="text-align:center;min-width:180px;">' . $inner . '</div>';
     }
 
     $note = $anyApproved
         ? '<div style="margin-top:14px;padding-top:8px;border-top:1px dashed #cfcfcf;text-align:center;'
-          . 'font-size:9px;color:#888;">Dokumen disahkan secara elektronik melalui sistem Daily Production Checksheet '
-          . '&middot; tidak memerlukan tanda tangan basah</div>'
+          . 'font-size:9px;color:#888;">Document approved electronically through the Daily Production Checksheet system '
+          . '&middot; no wet signature required</div>'
         : '';
 
     return '<div style="display:flex;justify-content:space-around;margin-top:28px;">' . $cells . '</div>' . $note;
@@ -169,7 +169,7 @@ function _signoff_cells_html(array $items): string
  * sheet was submitted, so the single header created_at is used as the sign time
  * for every recorded signer.
  *
- *   $chain: ordered [ ['col' => 'foreman_id', 'title' => 'Diperiksa oleh', 'role' => 'Foreman'], ... ]
+ *   $chain: ordered [ ['col' => 'foreman_id', 'title' => 'Checked by', 'role' => 'Foreman'], ... ]
  */
 function signoff_footer_recorded_html(PDO $pdo, string $table, array $chain, int $headerId, ?string $gateType = null): string
 {

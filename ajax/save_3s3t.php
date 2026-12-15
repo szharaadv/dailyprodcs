@@ -44,7 +44,7 @@ if (isset($input['field'])) {
     }
     if (!$unlocked && !is_current_period($month, $year)) {
         http_response_code(409);
-        echo json_encode(['error' => 'Bulan ini sudah lewat dan tidak bisa diubah lagi.']);
+        echo json_encode(['error' => 'This month has passed and can no longer be changed.']);
         exit;
     }
     $value = trim((string)($input['value'] ?? ''));
@@ -72,12 +72,12 @@ if (!$item_id || !in_array($field, $allowedCellFields, true)) {
 // whole thing is open.
 if (!$unlocked && !is_current_period($month, $year)) {
     http_response_code(409);
-    echo json_encode(['error' => 'Bulan ini sudah lewat dan tidak bisa diubah lagi.']);
+    echo json_encode(['error' => 'This month has passed and can no longer be changed.']);
     exit;
 }
 if (!$unlocked && preg_match('/^week([1-5])$/', $field, $m) && (int)$m[1] !== current_week_of_month()) {
     http_response_code(409);
-    echo json_encode(['error' => 'Minggu ini bukan minggu berjalan dan tidak bisa diubah.']);
+    echo json_encode(['error' => 'This is not the current week and cannot be changed.']);
     exit;
 }
 

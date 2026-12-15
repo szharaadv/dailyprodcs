@@ -27,7 +27,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='assembly_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section Torque tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Torque section not found.'); }
 $department_id = (int)$section['department_id'];
 
 // "Kembali" target: prefer the ?back= page the export was launched from. Only
@@ -60,7 +60,7 @@ foreach (['logo.png', 'yanmar-seeklogo.png'] as $f) {
 // Engines for the month.
 if ($isDaily) {
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, h.mark_crank_shaft, h.mark_conrod, h.mark_fo_pump, h.detail_model, m.name AS model_name, ck.name AS checker
          FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND h.tanggal=?
@@ -69,7 +69,7 @@ if ($isDaily) {
     $hq->execute([$department_id, $date]);
 } else {
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, h.mark_crank_shaft, h.mark_conrod, h.mark_fo_pump, h.detail_model, m.name AS model_name, ck.name AS checker
          FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=?
@@ -116,6 +116,13 @@ $total = count($engines);
     .head .dv { width: 150px; }
 
     .banner { background: #2c3e50; color: #fff; font-weight: 700; padding: 6px 8px; margin-top: 12px; font-size: 11px; }
+    /* Engine header: every field of the check sheet header, as label/value boxes. */
+    .hgrid { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 12px; background: #2c3e50; color: #fff; }
+    .hgrid .bi { padding: 4px 8px; border-left: 1px solid rgba(255,255,255,.18); border-top: 1px solid rgba(255,255,255,.18); min-width: 0; }
+    .hgrid .bi:nth-child(5n+1) { border-left: 0; }
+    .hgrid .bi:nth-child(-n+5) { border-top: 0; }
+    .hgrid .bi small { display: block; font-size: 8px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #aebccb; }
+    .hgrid .bi b { display: block; font-size: 11.5px; overflow-wrap: anywhere; }
 
     .data { margin-top: 0; }
     .data th { background: #1a9e7a; color: #fff; border: 1px solid #148f6e; padding: 5px 6px; font-size: 10.5px; }
@@ -145,12 +152,12 @@ $total = count($engines);
 </head>
 <body>
 <div class="toolbar">
-    <a class="btn btn-back" href="<?= $e($backHref) ?>">&larr; Kembali</a>
-    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF — <?= $e($shortLabel) ?> (<?= (int)$total ?> engine)</button>
+    <a class="btn btn-back" href="<?= $e($backHref) ?>">&larr; Back</a>
+    <button class="btn btn-print" onclick="window.print()">&#128424; Print / Save PDF — <?= $e($shortLabel) ?> (<?= (int)$total ?> engine)</button>
 </div>
 
 <?php if (!$engines): ?>
-    <div class="page"><div class="empty">Tidak ada data Torque untuk <?= $e($periodLabel) ?>.</div></div>
+    <div class="page"><div class="empty">No Torque data for <?= $e($periodLabel) ?>.</div></div>
 <?php endif; ?>
 
 <?php $pageNo = 0; foreach ($engines as $h): $pageNo++;
@@ -160,6 +167,9 @@ $total = count($engines);
     $revised = array_map('intval', $rq->fetchAll(PDO::FETCH_COLUMN));
     $ok = 0; $ng = 0; $n = 0; $body = '';
     foreach ($items as $it) {
+        // An item with no actual result ("-") was not checked on this engine: leave it
+        // out of the report so it isn't read as a result (and isn't counted as OK).
+        if (trim((string)($it['actual_result'] ?? '')) === '' || trim((string)$it['actual_result']) === '-') continue;
         $n++;
         $verdict = std_verdict($it['standard_min'], $it['standard_max'], $it['actual_result']);
         $isng = $verdict === 'NG';
@@ -176,7 +186,6 @@ $total = count($engines);
             . '<td class="' . ($edited ? 'edited' : 'c') . '">' . ($edited ? '&#8635; Revised' : '-') . '</td>'
             . '</tr>';
     }
-    $eng = $h['no_engine'] ? ' &middot; Eng ' . $e($h['no_engine']) : '';
 ?>
 <div class="page">
     <table class="head">
@@ -193,10 +202,21 @@ $total = count($engines);
         <tr><td class="dl">Page</td><td class="dv"><?= $pageNo ?> / <?= (int)$total ?></td></tr>
     </table>
 
-    <div class="banner">
-        Checker: <?= $e($h['checker'] ?? '-') ?> &nbsp;|&nbsp;
-        Model: <?= $e($h['model_name']) . $eng ?> &nbsp;|&nbsp;
-        Tanggal Cek: <?= $e($h['tanggal']) ?>
+    <div class="hgrid">
+        <?php foreach ([
+            'Date' => date('d/m/Y', strtotime($h['tanggal'])),
+            'Model' => $h['model_name'],
+            'Detail Model' => $h['detail_model'],
+            'Checker' => $h['checker'],
+            'Input Time' => $h['created_at'] ? date('H:i', strtotime($h['created_at'])) : '',
+            'No Engine' => $h['no_engine'],
+            'No Cyl Block' => $h['no_cyl_block'],
+            'Mark Crank Shaft' => $h['mark_crank_shaft'],
+            'Mark Con-rod' => $h['mark_conrod'],
+            'Mark FO Pump' => $h['mark_fo_pump'],
+        ] as $lbl => $val): ?>
+        <div class="bi"><small><?= $e($lbl) ?></small><b><?= $e(($val ?? '') !== '' ? $val : '-') ?></b></div>
+        <?php endforeach; ?>
     </div>
 
     <table class="data">
@@ -208,7 +228,7 @@ $total = count($engines);
             </tr>
         </thead>
         <tbody>
-            <?= $items ? $body : '<tr><td colspan="7" class="c">Tidak ada item.</td></tr>' ?>
+            <?= $n ? $body : '<tr><td colspan="7" class="c">No filled items.</td></tr>' ?>
         </tbody>
     </table>
     <div class="summary">Summary: <?= $n ?> item &mdash; Checked: <?= $n ?> &nbsp; OK: <?= $ok ?> &nbsp; NG: <?= $ng ?></div>

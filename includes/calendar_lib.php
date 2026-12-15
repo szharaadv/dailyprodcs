@@ -131,7 +131,7 @@ function holiday_label(PDO $pdo, string $date): string
 /** Choices for why someone works on a weekend. */
 function offday_jenis_labels(): array
 {
-    return ['lembur' => 'Lembur', 'ganti_hari' => 'Ganti hari kerja', 'view' => 'View'];
+    return ['lembur' => 'Overtime', 'ganti_hari' => 'Replacement workday', 'view' => 'View'];
 }
 
 /**
@@ -168,11 +168,11 @@ function offday_reason(PDO $pdo, int $userId, string $date): ?array
     return $row;
 }
 
-/** Indonesian day name + date, e.g. "Sabtu, 19 Desember 2026". */
+/** Day name + date, e.g. "Saturday, 19 December 2026". */
 function tanggal_hari_id(string $date): string
 {
-    $hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    $bulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    $hari = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    $bulan = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     $t = strtotime($date);
     return $hari[(int)date('w', $t)] . ', ' . date('j', $t) . ' ' . $bulan[(int)date('n', $t)] . ' ' . date('Y', $t);
 }
@@ -208,8 +208,8 @@ function fill_day_block(PDO $pdo, int $departmentId, string $date): ?array
     if ($kind === 'holiday') {
         $label = holiday_label($pdo, $date);
         return ['code' => 'holiday', 'date' => $date,
-            'error' => tanggal_hari_id($date) . ' libur di YADIN Calendar' . ($label !== '' ? ' (' . $label . ')' : '')
-                . ', jadi check sheet tidak bisa diisi. Jika memang ada produksi, minta Admin menandai tanggal ini sebagai "Working Day" di YADIN Calendar.'];
+            'error' => tanggal_hari_id($date) . ' is a holiday in the YADIN Calendar' . ($label !== '' ? ' (' . $label . ')' : '')
+                . ', so check sheets cannot be filled. If there is production, ask an Admin to mark this date as a "Working Day" in the YADIN Calendar.'];
     }
     // The reason is asked for today only (right after login). A past weekend —
     // yesterday's catch-up, an Admin backdate or an approved edit — is not
@@ -218,7 +218,7 @@ function fill_day_block(PDO $pdo, int $departmentId, string $date): ?array
     $uid = function_exists('current_user') && current_user() ? (int)(current_user()['id'] ?? 0) : 0;
     if (offday_reason($pdo, $uid, $date)) return null;
     return ['code' => 'need_note', 'date' => $date, 'day_label' => tanggal_hari_id($date),
-        'error' => tanggal_hari_id($date) . ' bukan hari kerja dan Anda belum mengisi keterangan masuk kerja. Muat ulang halaman (F5) untuk mengisinya, lalu simpan lagi.'];
+        'error' => tanggal_hari_id($date) . ' is not a working day and you have not given your reason for working today. Reload the page (F5) to give it, then save again.'];
 }
 
 /**

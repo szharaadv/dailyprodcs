@@ -11,7 +11,7 @@ header('Content-Type: application/json');
 
 if (current_user() === null) {
     http_response_code(401);
-    echo json_encode(['error' => 'Silakan login lagi.']);
+    echo json_encode(['error' => 'Please sign in again.']);
     exit;
 }
 
@@ -30,7 +30,7 @@ $tables = [
 ];
 if (!isset($tables[$type]) || $month < 1 || $month > 12 || $year < 2000) {
     http_response_code(400);
-    echo json_encode(['error' => 'Parameter tidak valid.']);
+    echo json_encode(['error' => 'Invalid parameters.']);
     exit;
 }
 
@@ -46,7 +46,7 @@ if ($type === 'bakeoven') {
 }
 $h = $h->fetch() ?: ['id' => 0, 'supervisor_id' => null];
 if (!$dept) {
-    echo json_encode(['error' => 'Department tidak ditemukan.']);
+    echo json_encode(['error' => 'Department not found.']);
     exit;
 }
 
@@ -55,7 +55,7 @@ $p = signoff_month_progress($pdo, $type, (int)$h['id'], [
 ]);
 $p['blocker'] = ($p['missed'] || $p['upcoming']) ? signoff_month_blocker($pdo, $type, (int)$h['id']) : null;
 if ($p['blocker'] === null && ($p['missed'] || $p['upcoming'])) {
-    $p['blocker'] = 'Belum bisa di-approve Supervisor: bulan ini belum terisi semua.';
+    $p['blocker'] = 'Supervisor approval not possible yet: this month is not fully filled.';
 }
 $p['supervisor_signed'] = !empty($h['supervisor_id']);
 echo json_encode($p);

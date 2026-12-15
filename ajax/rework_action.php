@@ -16,8 +16,8 @@ function rw_fail(string $msg, int $code = 400): void
     exit;
 }
 
-if (current_user() === null) rw_fail('Silakan login lagi.', 401);
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') rw_fail('Metode tidak valid.', 405);
+if (current_user() === null) rw_fail('Please sign in again.', 401);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') rw_fail('Invalid method.', 405);
 
 $pdo = get_db();
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
@@ -35,14 +35,14 @@ function rw_clean_text($s): string
 function rw_tag_for_write(PDO $pdo, int $id): array
 {
     $tag = rework_load($pdo, $id);
-    if (!$tag) rw_fail('Tag tidak ditemukan.', 404);
-    if (!can_access_department((int)$tag['department_id'])) rw_fail('Anda tidak punya akses ke department ini.', 403);
+    if (!$tag) rw_fail('Tag not found.', 404);
+    if (!can_access_department((int)$tag['department_id'])) rw_fail('You do not have access to this department.', 403);
     return $tag;
 }
 
 if ($action === 'create') {
     $dept = (int)($in['department_id'] ?? 0);
-    if (!$dept || !can_access_department($dept)) rw_fail('Anda tidak punya akses ke department ini.', 403);
+    if (!$dept || !can_access_department($dept)) rw_fail('You do not have access to this department.', 403);
     $model = trim((string)($in['model'] ?? ''));
     $part = trim((string)($in['part_name'] ?? ''));
     $op = mb_substr(trim((string)($in['op'] ?? '')), 0, 100);
@@ -55,9 +55,9 @@ if ($action === 'create') {
     if ($part === '') $missing[] = 'Part Name';
     if ($op === '') $missing[] = 'OP';
     if ($qty <= 0) $missing[] = 'Qty';
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || !strtotime($tanggal)) $missing[] = 'Tgl. Produksi';
-    if ($missing) rw_fail('Lengkapi dulu: ' . implode(', ', $missing) . '.');
-    if ($tanggal > date('Y-m-d')) rw_fail('Tgl. produksi tidak boleh di masa depan.');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || !strtotime($tanggal)) $missing[] = 'Production Date';
+    if ($missing) rw_fail('Please fill in: ' . implode(', ', $missing) . '.');
+    if ($tanggal > date('Y-m-d')) rw_fail('Production date cannot be in the future.');
 
     $pdo->beginTransaction();
     try {
@@ -70,11 +70,11 @@ if ($action === 'create') {
         )->execute([$dept, $tagNo, $model, $part, $op, $qty, $tanggal, $remarks !== '' ? $remarks : null, $uid]);
         $id = (int)$pdo->lastInsertId();
         $pdo->prepare('INSERT INTO t_rework_tag_log (tag_id, from_status, to_status, note, user_id) VALUES (?,?,?,?,?)')
-            ->execute([$id, null, 'hold', 'Tag dibuat', $uid]);
+            ->execute([$id, null, 'hold', 'Tag created', $uid]);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
-        rw_fail('Gagal menyimpan: ' . $e->getMessage(), 500);
+        rw_fail('Failed to save: ' . $e->getMessage(), 500);
     }
     echo json_encode(['ok' => true, 'id' => $id, 'tag_no' => $tagNo]);
     exit;
@@ -88,17 +88,17 @@ if ($action === 'status') {
     if (!isset($allowed[$to])) {
         $all = ['hold' => ['rework', 'scrap'], 'rework' => ['ok', 'hold', 'scrap']];
         rw_fail(in_array($to, $all[$tag['status']] ?? [], true)
-            ? 'Keputusan ini hanya untuk Foreman / Supervisor.'
-            : 'Status ' . strtoupper($tag['status']) . ' tidak bisa diubah ke ' . strtoupper($to) . '.', 403);
+            ? 'Only a Foreman / Supervisor can make this decision.'
+            : 'Status ' . strtoupper($tag['status']) . ' cannot be changed to ' . strtoupper($to) . '.', 403);
     }
-    if ($note === '') rw_fail('Isi dulu: ' . $allowed[$to]['note'] . '.');
+    if ($note === '') rw_fail('Please fill in: ' . $allowed[$to]['note'] . '.');
 
     $pdo->beginTransaction();
     $st = $pdo->prepare('UPDATE t_rework_tag SET status = ?, closed_at = ? WHERE id = ? AND status = ?');
     $st->execute([$to, in_array($to, ['ok', 'scrap'], true) ? date('Y-m-d H:i:s') : null, $tag['id'], $tag['status']]);
     if ($st->rowCount() === 0) {
         $pdo->rollBack();
-        rw_fail('Status tag ini baru saja diubah orang lain. Muat ulang halaman.', 409);
+        rw_fail('Someone else just changed this tag. Reload the page.', 409);
     }
     $pdo->prepare('INSERT INTO t_rework_tag_log (tag_id, from_status, to_status, note, user_id) VALUES (?,?,?,?,?)')
         ->execute([$tag['id'], $tag['status'], $to, $note, $uid]);
@@ -111,15 +111,15 @@ if ($action === 'approve') {
     $tag = rw_tag_for_write($pdo, (int)($in['id'] ?? 0));
     $role = (string)($in['role'] ?? '');
     if ($role !== rework_can_approve($tag)) {
-        if ($role === 'supervisor' && empty($tag['foreman_at'])) rw_fail('Foreman harus approve lebih dulu.', 409);
-        rw_fail('Anda tidak bisa approve sebagai ' . ucfirst($role) . ' di tag ini.', 403);
+        if ($role === 'supervisor' && empty($tag['foreman_at'])) rw_fail('The Foreman must approve first.', 409);
+        rw_fail('You cannot approve as ' . ucfirst($role) . ' on this tag.', 403);
     }
     $col = $role === 'foreman' ? 'foreman' : 'supervisor';
     $st = $pdo->prepare("UPDATE t_rework_tag SET {$col}_id = ?, {$col}_at = NOW() WHERE id = ? AND {$col}_at IS NULL");
     $st->execute([$uid, $tag['id']]);
-    if ($st->rowCount() === 0) rw_fail('Tag ini sudah di-approve.', 409);
+    if ($st->rowCount() === 0) rw_fail('This tag is already approved.', 409);
     echo json_encode(['ok' => true]);
     exit;
 }
 
-rw_fail('Aksi tidak dikenal.');
+rw_fail('Unknown action.');

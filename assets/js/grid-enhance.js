@@ -22,9 +22,9 @@
             block.className = 'field-block month-switch-block';
             block.innerHTML = '<label>Periode</label><div class="month-switch"></div>';
             const box = block.querySelector('.month-switch');
-            prevBtn.innerHTML = '&lsaquo;'; prevBtn.title = 'Bulan sebelumnya'; prevBtn.setAttribute('aria-label', 'Bulan sebelumnya');
-            nextBtn.innerHTML = '&rsaquo;'; nextBtn.title = 'Bulan berikutnya'; nextBtn.setAttribute('aria-label', 'Bulan berikutnya');
-            monthSel.setAttribute('aria-label', 'Bulan'); yearSel.setAttribute('aria-label', 'Tahun');
+            prevBtn.innerHTML = '&lsaquo;'; prevBtn.title = 'Previous month'; prevBtn.setAttribute('aria-label', 'Previous month');
+            nextBtn.innerHTML = '&rsaquo;'; nextBtn.title = 'Next month'; nextBtn.setAttribute('aria-label', 'Next month');
+            monthSel.setAttribute('aria-label', 'Month'); yearSel.setAttribute('aria-label', 'Year');
             box.append(prevBtn, monthSel, yearSel, nextBtn);
             mBlock.replaceWith(block);
             yBlock.remove();
@@ -113,7 +113,7 @@
             document.body.appendChild(toast);
         }
         toast.className = 'save-toast is-show ' + (ok ? 'is-ok' : 'is-err');
-        toast.textContent = ok ? '✓ Tersimpan' : '✕ Gagal disimpan' + (msg ? ': ' + msg : '');
+        toast.textContent = ok ? '✓ Saved' : '✕ Not saved' + (msg ? ': ' + msg : '');
         clearTimeout(hideT);
         hideT = setTimeout(() => toast.classList.remove('is-show'), ok ? 1600 : 6000);
     }
@@ -177,12 +177,12 @@
     const wrap = document.querySelector('.checksheet-card .table-wrap');
     if (!type || !monthSel || !yearSel || !wrap) return;
 
-    const MONTHS = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const bar = document.createElement('div');
     bar.className = 'month-status';
-    bar.innerHTML = '<div class="month-status-main"><div class="month-status-bar"><i></i></div><div class="month-status-text">Memuat status…</div></div>'
+    bar.innerHTML = '<div class="month-status-main"><div class="month-status-bar"><i></i></div><div class="month-status-text">Loading status…</div></div>'
         + '<div class="month-status-approval"></div>'
-        + '<button type="button" class="month-status-today">Isi hari ini</button>';
+        + '<button type="button" class="month-status-today">Fill today</button>';
     const legend = document.querySelector('.checksheet-card .grid-legend');
     (legend || wrap).parentNode.insertBefore(bar, legend || wrap);
 
@@ -225,7 +225,7 @@
                 hint.className = 'supervisor-gate-hint';
                 sel.parentNode.appendChild(hint);
             }
-            hint.textContent = 'Bisa diisi setelah semua hari kerja bulan ini terisi.';
+            hint.textContent = 'Can be signed once every working day this month is filled.';
         } else if (hint) {
             hint.remove();
         }
@@ -250,14 +250,14 @@
         if (no !== reqNo || !p || p.error) return;
 
         const isCurrent = +monthSel.value === tm && +yearSel.value === ty;
-        const unit = p.unit === 'minggu' ? 'minggu' : 'hari kerja';
-        const prefix = p.unit === 'minggu' ? 'minggu ' : 'tgl ';
+        const unit = p.unit === 'minggu' ? 'weeks' : 'working days';
+        const prefix = p.unit === 'minggu' ? 'week ' : 'date ';
         const pct = p.total ? Math.round(p.done / p.total * 100) : 0;
         const parts = [`<b>${MONTHS[+monthSel.value]} ${yearSel.value}</b>`,
-            `${p.done} dari ${p.total} ${unit} lengkap`];
-        if (p.missed.length) parts.push(`<span class="ms-missed">Terlewat: ${prefix}${fmtList(p.missed)}</span>`);
-        if (p.upcoming.length) parts.push(`<span class="ms-upcoming">Sisa ${p.upcoming.length} ${unit} lagi</span>`);
-        if (!p.missed.length && !p.upcoming.length && p.total) parts.push('<span class="ms-done">✓ Semua lengkap</span>');
+            `${p.done} of ${p.total} ${unit} complete`];
+        if (p.missed.length) parts.push(`<span class="ms-missed">Missed: ${prefix}${fmtList(p.missed)}</span>`);
+        if (p.upcoming.length) parts.push(`<span class="ms-upcoming">${p.upcoming.length} ${unit} left</span>`);
+        if (!p.missed.length && !p.upcoming.length && p.total) parts.push('<span class="ms-done">✓ All complete</span>');
 
         bar.querySelector('.month-status-bar i').style.width = pct + '%';
         bar.querySelector('.month-status-bar').classList.toggle('is-done', !p.missed.length && !p.upcoming.length);
@@ -266,14 +266,14 @@
         const appr = bar.querySelector('.month-status-approval');
         if (p.blocker) {
             appr.className = 'month-status-approval is-wait';
-            appr.textContent = '🔒 Approval Supervisor terbuka setelah semua ' + unit + ' terisi';
+            appr.textContent = '🔒 Supervisor approval opens once all ' + unit + ' are filled';
             appr.title = p.blocker;
         } else {
             appr.className = 'month-status-approval is-open';
-            appr.textContent = p.supervisor_signed ? '✓ Sudah di-approve Supervisor' : '✓ Siap di-approve Supervisor';
+            appr.textContent = p.supervisor_signed ? '✓ Approved by Supervisor' : '✓ Ready for Supervisor approval';
             appr.title = '';
         }
-        todayBtn.textContent = isCurrent ? (p.unit === 'minggu' ? 'Isi minggu ini' : 'Isi hari ini') : 'Ke bulan ini';
+        todayBtn.textContent = isCurrent ? (p.unit === 'minggu' ? 'Fill this week' : 'Fill today') : 'Go to this month';
         lockSupervisor(p.blocker);
     }
 

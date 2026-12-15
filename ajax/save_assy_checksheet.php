@@ -20,7 +20,7 @@ $unlockedEdit      = $header_id && has_active_unlock($pdo, 'assy', $header_id);
 $reviseMode = !empty($input['revise']);
 if ($reviseMode && !current_user()) {
     http_response_code(403);
-    echo json_encode(['error' => 'Sesi tidak valid untuk revisi.']);
+    echo json_encode(['error' => 'Invalid session for revision.']);
     exit;
 }
 $unlockedEdit = $unlockedEdit || $reviseMode;
@@ -65,12 +65,14 @@ $rows              = $input['rows'] ?? [];
 
 if (!$tanggal || !$department_id || !$model_id || !$checker_id || empty($rows)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 
 // Fill rule (includes/calendar_lib.php): a YADIN Calendar holiday is locked;
 // a plain Saturday/Sunday needs the department's reason (lembur etc.) first.
+// Admin / Super Admin may date a new record on any past day (holidays stay locked).
+if (!$header_id && !$unlockedEdit && ($bd = admin_backdate_date($input['tanggal'] ?? null))) $tanggal = $bd;
 if (!$header_id) fill_day_guard_json($pdo, (int)$department_id, $tanggal);
 
 try {
@@ -104,7 +106,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Checksheet ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This checksheet has been submitted and can no longer be changed.']);
             exit;
         }
 
