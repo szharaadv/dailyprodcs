@@ -28,6 +28,9 @@ if (!$header_id) {
 }
 $header_id = (int)$header_id;
 $unlocked = has_active_unlock($pdo, 'jig', $header_id);
+$stmt = $pdo->prepare('SELECT department_id FROM m_jig WHERE id = ?');
+$stmt->execute([$jig_id]);
+$jig_department_id = (int)$stmt->fetchColumn();
 
 if (isset($input['field'])) {
     $allowed = ['supervisor_id' => true, 'foreman_id' => true, 'checker_id' => true];
@@ -70,6 +73,9 @@ if (!$unlocked && !is_today_ymd($day, $month, $year)) {
         exit;
     }
 }
+
+// Holiday locked; Saturday/Sunday needs the department's reason first.
+if (!$unlocked) fill_day_guard_json($pdo, $jig_department_id, sprintf('%04d-%02d-%02d', $year, $month, $day));
 
 if ($result === '') {
     $stmt = $pdo->prepare('DELETE FROM t_jig_detail WHERE header_id = ? AND jig_item_id = ? AND day = ?');

@@ -24,7 +24,11 @@ function getDayInfo(day, month, year, holidays, todayStr) {
             : { cls: 'cal-day-holiday', title: h.label, blocked: true };
     } else {
         const dow = new Date(year, month - 1, day).getDay(); // 0=Sun..6=Sat
-        info = (dow === 0 || dow === 6) ? { cls: 'cal-day-weekend', title: 'Weekend', blocked: true } : { cls: '', title: '', blocked: false };
+        // Plain Saturday/Sunday: may be filled (after the department records a
+        // reason — the server asks for it), but never counts as a missed day.
+        info = (dow === 0 || dow === 6)
+            ? { cls: 'cal-day-weekend', title: 'Sabtu/Minggu — boleh diisi dengan keterangan (lembur, dll.)', blocked: false, offday: true }
+            : { cls: '', title: '', blocked: false };
     }
     if (todayStr && dateStr !== todayStr && !info.blocked) {
         info = { ...info, blocked: true, title: info.title || (dateStr < todayStr ? 'Terkunci — tanggal sudah lewat' : 'Belum bisa diisi sebelum harinya') };
@@ -56,7 +60,8 @@ function isCellWritable(isEmpty, day, month, year, todayStr, unlocked) {
  * `isEmpty` = the cell/day currently has no value.
  */
 function cellStateClass(day, month, year, holidays, todayStr, isEmpty) {
-    if (getDayInfo(day, month, year, holidays, null).blocked) return 'cal-off';
+    const di = getDayInfo(day, month, year, holidays, null);
+    if (di.blocked || (di.offday && isEmpty)) return 'cal-off';
     if (!isEmpty || !todayStr) return '';
     const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return dateStr < todayStr ? 'cal-missed' : '';
@@ -90,7 +95,8 @@ function withExemptDays(holidays, exempt) {
 /** A past working day (before todayStr) on this grid — candidate for "missed". */
 function isPastWorkday(day, month, year, holidays, todayStr) {
     const ds = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    return !!todayStr && ds < todayStr && !getDayInfo(day, month, year, holidays, null).blocked;
+    const di = getDayInfo(day, month, year, holidays, null);
+    return !!todayStr && ds < todayStr && !di.blocked && !di.offday;
 }
 
 /**

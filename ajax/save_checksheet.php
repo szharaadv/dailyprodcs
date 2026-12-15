@@ -62,13 +62,9 @@ if (!$tanggal || !$department_id || !$condition_id || !$checker_id || !$jam || !
     exit;
 }
 
-// A checksheet may only be filled on a working day (weekday or a YADIN-marked
-// working Saturday). Weekends/holidays are blocked unless marked in the calendar.
-if (!$header_id && !is_working_day($pdo, $tanggal)) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Tanggal ini bukan hari kerja (akhir pekan/libur), jadi checksheet tidak bisa diisi. Jika memang ada produksi, minta Admin menandai tanggal ini sebagai "Working Day" di YADIN Calendar.']);
-    exit;
-}
+// Fill rule (includes/calendar_lib.php): a YADIN Calendar holiday is locked;
+// a plain Saturday/Sunday needs the department's reason (lembur etc.) first.
+if (!$header_id) fill_day_guard_json($pdo, (int)$department_id, $tanggal);
 
 // Checker sign-off: stamped the moment the sheet is submitted; a draft leaves
 // it unsigned. Foreman/Supervisor sign later from "Persetujuan Saya".

@@ -104,7 +104,10 @@ $selected_date = $editing_unlocked ? $editing_tanggal
 
 // Checksheets can only be filled on a working day. Admin may pick any past date
 // (the server still enforces the chosen date), so don't disable Admin's buttons.
-$fill_blocked = !$is_admin_user && !is_working_day($pdo, $selected_date);
+// Only a YADIN Calendar holiday locks the page; a plain Saturday/Sunday is
+// fillable once the user gives the weekend reason right after login (offday_reason.php).
+$fill_block = fill_day_block($pdo, (int)($department['id'] ?? 0), $selected_date);
+$fill_blocked = !$is_admin_user && $fill_block && $fill_block['code'] === 'holiday';
 
 $base_url = '';
 $active_nav = 'checksheet';
@@ -118,7 +121,7 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <?php if ($fill_blocked): ?>
-    <div class="alert alert-error"><b>Bukan hari kerja.</b> Tanggal <?= htmlspecialchars(date('d/m/Y', strtotime($selected_date))) ?> (akhir pekan / libur) tidak bisa diisi. Jika memang ada produksi, minta Admin menandai tanggal ini sebagai <b>Working Day</b> di YADIN Calendar.</div>
+    <div class="alert alert-error"><b>Tanggal libur.</b> <?= htmlspecialchars($fill_block['error'] ?? '') ?></div>
     <?php elseif ($editing_unlocked): ?>
     <div class="alert alert-ok">Editing a past record (<?= htmlspecialchars($selected_date) ?>). Changes save back to that same date.</div>
     <?php elseif ($catchup_tanggal): ?>

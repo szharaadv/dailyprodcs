@@ -108,6 +108,26 @@ function require_login(): void
         header('Location: ' . base_prefix() . 'login.php?next=' . urlencode($_SERVER['REQUEST_URI'] ?? 'index.php'));
         exit;
     }
+    require_offday_reason();
+}
+
+/**
+ * Plain Saturday/Sunday (YADIN Calendar): a signed-in user must first say why
+ * they work today (Lembur / Ganti hari kerja / Lainnya) — once per day — on
+ * offday_reason.php, then continues to the page they asked for. Called by
+ * require_login(), index.php and app_top.php. See includes/calendar_lib.php.
+ */
+function require_offday_reason(): void
+{
+    if (current_user() === null) return;
+    require_once __DIR__ . '/calendar_lib.php';
+    if (!offday_gate_needed(get_db())) return;
+    // App root as a URL path (works from root pages and admin/ pages alike).
+    $root = str_replace('\\', '/', (string)realpath(__DIR__ . '/..'));
+    $doc = rtrim(str_replace('\\', '/', (string)realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+    $base = ($doc !== '' && stripos($root, $doc) === 0) ? substr($root, strlen($doc)) . '/' : '/';
+    header('Location: ' . $base . 'offday_reason.php?next=' . urlencode($_SERVER['REQUEST_URI'] ?? ($base . 'index.php')));
+    exit;
 }
 
 /**

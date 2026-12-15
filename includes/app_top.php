@@ -11,6 +11,9 @@ $base_url = $base_url ?? '';
 $page_title = $page_title ?? '';
 $page_subtitle = $page_subtitle ?? '';
 
+// Saturday/Sunday: ask for the reason first (pages that skip require_login()).
+if (function_exists('require_offday_reason')) require_offday_reason();
+
 // In-app notifications (Admin → users) shown in the top-bar bell.
 require_once __DIR__ . '/notifications.php';
 $notifUnread = 0;
@@ -122,6 +125,13 @@ if (current_user() !== null) {
                 </div>
                 <?php endif; ?>
                 <div class="topbar-date"><?= date('D, d M Y') ?></div>
+                <?php
+                // Saturday/Sunday: the reason this user gave after login (offday_reason.php).
+                if (!empty($me['id']) && function_exists('offday_reason')) {
+                    $__odR = offday_reason(get_db(), (int)$me['id'], offday_today());
+                    if ($__odR): ?>
+                <div class="topbar-offday" title="<?= htmlspecialchars((offday_is_simulated() ? 'SIMULASI — ' : '') . 'Keterangan masuk kerja ' . tanggal_hari_id(offday_today()) . ': ' . $__odR['jenis_label'] . ($__odR['keterangan'] ? ' — ' . $__odR['keterangan'] : '')) ?>"><b><?= date('N', strtotime(offday_today())) == 6 ? 'Sabtu' : 'Minggu' ?></b><?= htmlspecialchars($__odR['jenis_label']) ?></div>
+                <?php endif; } ?>
                 <?php if (!empty($me)): ?>
                 <div class="topbar-user">
                     <div class="tu-avatar">

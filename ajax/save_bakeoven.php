@@ -28,6 +28,9 @@ if (!$header_id) {
     $header_id = (int)$pdo->lastInsertId();
 }
 $header_id = (int)$header_id;
+$stmt = $pdo->prepare('SELECT department_id FROM m_bakeoven WHERE id = ?');
+$stmt->execute([$bakeoven_id]);
+$bk_department_id = (int)$stmt->fetchColumn();
 
 // An Admin-approved edit request bypasses the "current period only"/"today
 // only" locks for this specific month's record — see includes/edit_requests.php.
@@ -84,6 +87,7 @@ if (isset($input['paraf_day'])) {
             exit;
         }
     }
+    if (!$unlocked) fill_day_guard_json($pdo, $bk_department_id, sprintf('%04d-%02d-%02d', $year, $month, $day));
     if ($user_id === '') {
         $pdo->prepare('DELETE FROM t_bakeoven_paraf WHERE header_id = ? AND day = ?')->execute([$header_id, $day]);
     } else {
@@ -118,6 +122,8 @@ if (!$unlocked && !is_today_ymd($day, $month, $year)) {
         exit;
     }
 }
+// Holiday locked; Saturday/Sunday needs the department's reason first.
+if (!$unlocked) fill_day_guard_json($pdo, $bk_department_id, sprintf('%04d-%02d-%02d', $year, $month, $day));
 
 if ($actual_temp === '') {
     $pdo->prepare('DELETE FROM t_bakeoven_detail WHERE header_id = ? AND time_id = ? AND day = ?')->execute([$header_id, $time_id, $day]);

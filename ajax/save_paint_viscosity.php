@@ -84,6 +84,9 @@ if (!$unlocked && !is_today_ymd($day, $month, $year)) {
     }
 }
 
+// Holiday locked; Saturday/Sunday needs the department's reason first.
+if (!$unlocked) fill_day_guard_json($pdo, $department_id, sprintf('%04d-%02d-%02d', $year, $month, $day));
+
 if ($actual_result === '') {
     $pdo->prepare('DELETE FROM t_paint_viscosity_detail WHERE header_id = ? AND item_id = ? AND day = ?')->execute([$header_id, $item_id, $day]);
 } else {

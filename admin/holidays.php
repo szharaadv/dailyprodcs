@@ -54,6 +54,19 @@ $stmt = $pdo->prepare('SELECT * FROM m_holiday WHERE YEAR(tanggal) = ? ORDER BY 
 $stmt->execute([$year]);
 $rows = $stmt->fetchAll();
 
+// Saturday/Sunday worked this year: who logged in and why (t_offday_reason, offday_reason.php).
+$offdayNotes = [];
+try {
+    $st = $pdo->prepare(
+        'SELECT n.*, u.name AS user_name, u.title AS user_title FROM t_offday_reason n
+         LEFT JOIN m_user u ON u.id = n.user_id
+         WHERE YEAR(n.tanggal) = ? ORDER BY n.tanggal DESC, u.name'
+    );
+    $st->execute([$year]);
+    $offdayNotes = $st->fetchAll();
+} catch (Throwable $e) { /* table not created yet */ }
+$offdayJenis = ['lembur' => 'Lembur', 'ganti_hari' => 'Ganti hari kerja', 'view' => 'View'];
+
 $yearsStmt = $pdo->query('SELECT DISTINCT YEAR(tanggal) y FROM m_holiday ORDER BY y');
 $years = $yearsStmt->fetchAll(PDO::FETCH_COLUMN);
 if (!in_array((int)date('Y'), $years, true)) $years[] = (int)date('Y');
@@ -133,6 +146,29 @@ require __DIR__ . '/../includes/app_top.php';
         </tr>
         <?php endforeach; ?>
         <?php if (!$rows): ?><tr><td colspan="5" class="empty">No calendar entries for <?= $year ?> yet.</td></tr><?php endif; ?>
+    </tbody>
+</table>
+</div>
+
+<h3 class="admin-form-title" style="margin-top:28px;">Sabtu / Minggu yang diisi (<?= $year ?>)</h3>
+<p class="admin-form-hint">Libur di kalender atas tetap dikunci. Sabtu/Minggu biasa: setiap orang yang login wajib mengisi keterangan masuk kerja dulu (sekali per hari), baru bisa mengisi check sheet. Sabtu/Minggu tidak dihitung "terlewat".</p>
+<div class="table-scroll">
+<table class="admin-table">
+    <thead>
+        <tr><th>Tanggal</th><th>Hari</th><th>Nama</th><th>Alasan</th><th>Keterangan</th><th>Diisi jam</th></tr>
+    </thead>
+    <tbody>
+        <?php foreach ($offdayNotes as $n): ?>
+        <tr>
+            <td><?= htmlspecialchars(date('d/m/Y', strtotime($n['tanggal']))) ?></td>
+            <td><?= (int)date('N', strtotime($n['tanggal'])) === 6 ? 'Sabtu' : 'Minggu' ?></td>
+            <td><?= htmlspecialchars($n['user_name'] ?? '-') ?><?php if (!empty($n['user_title'])): ?> <small style="color:var(--fg-3)"><?= htmlspecialchars($n['user_title']) ?></small><?php endif; ?></td>
+            <td><span class="badge badge-ok"><?= htmlspecialchars($offdayJenis[$n['jenis']] ?? $n['jenis']) ?></span></td>
+            <td><?= htmlspecialchars($n['keterangan'] ?? '-') ?></td>
+            <td><?= htmlspecialchars(date('H:i', strtotime($n['created_at']))) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        <?php if (!$offdayNotes): ?><tr><td colspan="6" class="empty">Belum ada Sabtu/Minggu yang diisi di <?= $year ?>.</td></tr><?php endif; ?>
     </tbody>
 </table>
 </div>

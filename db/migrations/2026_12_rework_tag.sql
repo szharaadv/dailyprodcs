@@ -7,7 +7,7 @@
 --   * tabel dibuat hanya kalau belum ada;
 --   * menu check sheet ditambahkan hanya kalau belum ada;
 --   * akses user hanya ditambah (disalin dari check sheet Torque), tidak ada yang dihapus.
--- Jalankan di phpMyAdmin server: pilih database aplikasi -> tab SQL -> tempel -> Go.
+-- Jalankan di phpMyAdmin server: KLIK NAMA DATABASE APLIKASI di panel kiri dulu -> tab SQL -> tempel -> Go.
 
 CREATE TABLE IF NOT EXISTS t_rework_tag (
     id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -44,16 +44,6 @@ CREATE TABLE IF NOT EXISTS t_rework_tag_log (
     KEY idx_rework_log_tag (tag_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Kolom OP (nomor proses) untuk tabel yang sudah terlanjur dibuat sebelumnya.
-SET @add_op := (SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE t_rework_tag ADD COLUMN op VARCHAR(100) NULL AFTER part_name',
-    'SELECT 1')
-  FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 't_rework_tag' AND COLUMN_NAME = 'op');
-PREPARE st_add_op FROM @add_op;
-EXECUTE st_add_op;
-DEALLOCATE PREPARE st_add_op;
-
 -- Menu check sheet "Rework (HOLD Tag)" di department Assembling.
 INSERT INTO m_checksheet_section
     (department_id, name, group_label, route, fill_frequency, section_type, sort_order, is_active, doc_title, doc_no, doc_rev, doc_date)
@@ -72,10 +62,7 @@ JOIN m_checksheet_section tq ON tq.id = us.section_id AND tq.route = 'assembly_l
 JOIN m_department d          ON d.id = tq.department_id AND d.name = 'Assembling'
 JOIN m_checksheet_section rw ON rw.department_id = d.id AND rw.route = 'rework_list.php';
 
--- Cek hasil (kolom op harus ada = 1)
-SELECT COUNT(*) AS kolom_op_ada FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 't_rework_tag' AND COLUMN_NAME = 'op';
-
+-- Cek hasil
 SELECT s.id, d.name AS department, s.name, s.route, s.is_active,
        (SELECT COUNT(*) FROM m_user_section us WHERE us.section_id = s.id) AS jumlah_user
 FROM m_checksheet_section s JOIN m_department d ON d.id = s.department_id

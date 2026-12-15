@@ -42,6 +42,9 @@ if (!$unlocked && !is_today_ymd($day, $month, $year)) {
     }
 }
 
+// Holiday locked; Saturday/Sunday needs the department's reason first.
+if (!$unlocked) fill_day_guard_json($pdo, $department_id, sprintf('%04d-%02d-%02d', $year, $month, $day));
+
 if (!$header_id) {
     $ins = $pdo->prepare('INSERT INTO t_washing_header (department_id, month, year) VALUES (?, ?, ?)');
     $ins->execute([$department_id, $month, $year]);

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/signoff.php';
+require_once __DIR__ . '/../includes/calendar_lib.php';
 require_login();
 header('Content-Type: application/json');
 
@@ -51,6 +52,11 @@ if (in_array($role, ['foreman', 'supervisor'], true) && !is_admin()
 
 $now = date('Y-m-d H:i:s');
 $today = date('Y-m-d'); // no backdating — the sheet resets daily
+
+// Starting a new record: holiday locked; Saturday/Sunday needs the department's reason first.
+$chk = $pdo->prepare('SELECT 1 FROM t_fopump_check_header WHERE model_id = ? AND tanggal = ?');
+$chk->execute([$model_id, $today]);
+if (!$chk->fetchColumn()) fill_day_guard_json($pdo, (int)$department_id, $today);
 
 try {
     $pdo->beginTransaction();

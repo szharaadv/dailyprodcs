@@ -9,6 +9,7 @@ if (empty($_SESSION['auth_user']['name'])) {
     header('Location: login.php?next=index.php');
     exit;
 }
+require_offday_reason(); // Saturday/Sunday: reason first
 
 $departments = $pdo->query('SELECT * FROM m_department WHERE is_active = 1 ORDER BY sort_order')->fetchAll();
 // Per-user routing: only show departments this person is allowed to open.
