@@ -66,7 +66,7 @@ function _xlsx_header($sheet, array $section, string $title, string $monthLabel)
         ->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
 
     $sheet->mergeCells('C3:E4');
-    $sheet->setCellValue('C3', 'Bulan : ' . $monthLabel);
+    $sheet->setCellValue('C3', 'Month : ' . $monthLabel);
     $sheet->getStyle('C3')->getFont()->setBold(true)->setSize(11);
     $sheet->getStyle('C3')->getAlignment()
         ->setHorizontal(Alignment::HORIZONTAL_CENTER)
@@ -76,7 +76,7 @@ function _xlsx_header($sheet, array $section, string $title, string $monthLabel)
     $box = [
         ['No. Doc', $section['doc_no'] ?? ''],
         ['Revisi',  $section['doc_rev'] ?? ''],
-        ['Tgl',     $section['doc_date'] ?? ''],
+        ['Date',    $section['doc_date'] ?? ''],
         ['Halaman', '1 / 1'],
     ];
     foreach ($box as $i => [$label, $val]) {
@@ -142,7 +142,7 @@ function export_fopump_xlsx(PDO $pdo, array $section, int $month, int $year, str
     $row = 6;
     if (!$headers) {
         $sheet->mergeCells("A{$row}:G{$row}");
-        $sheet->setCellValue("A{$row}", 'Tidak ada data untuk bulan ini.');
+        $sheet->setCellValue("A{$row}", 'No data for this month.');
         $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $row++;
     }
@@ -151,7 +151,7 @@ function export_fopump_xlsx(PDO $pdo, array $section, int $month, int $year, str
         // Banner.
         $sheet->mergeCells("A{$row}:G{$row}");
         $sheet->setCellValue("A{$row}", 'Operator: ' . ($h['operator'] ?? '-')
-            . '     |     Tanggal: ' . $h['tanggal'] . '     |     Submitted: ' . $h['created_at']);
+            . '     |     Date: ' . $h['tanggal'] . '     |     Submitted: ' . $h['created_at']);
         $bs = $sheet->getStyle("A{$row}");
         $bs->getFont()->setBold(true)->getColor()->setARGB('FFFFFFFF');
         $bs->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB('FF2C3E50');
@@ -185,7 +185,7 @@ function export_fopump_xlsx(PDO $pdo, array $section, int $month, int $year, str
         }
         if (!$lines) {
             $sheet->mergeCells("A{$row}:G{$row}");
-            $sheet->setCellValue("A{$row}", 'Tidak ada baris.');
+            $sheet->setCellValue("A{$row}", 'No rows.');
             $sheet->getStyle("A{$row}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $row++;
         }

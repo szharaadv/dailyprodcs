@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='3s3t_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -62,9 +62,9 @@ $signsOf = function (int $hid) use ($sq, $pdo): string {
     // Not every week of the month is filled yet → no Supervisor approval.
     if (signoff_month_blocker($pdo, '3s3t', $hid) !== null) $approver = null;
     return _signoff_cells_html([
-        ['title' => 'Diperiksa oleh', 'role' => $s['op_title'] ?: 'Operator', 'name' => $s['op_name'] ?? null,
+        ['title' => 'Checked by', 'role' => $s['op_title'] ?: 'Operator', 'name' => $s['op_name'] ?? null,
          'at' => !empty($s['op_name']) ? ($s['checker_at'] ?: $s['created_at']) : null],
-        ['title' => 'Disetujui oleh', 'role' => 'Supervisor', 'name' => $approver,
+        ['title' => 'Approved by', 'role' => 'Supervisor', 'name' => $approver,
          'at' => $approver ? ($s['supervisor_at'] ?: $s['created_at']) : null],
     ]);
 };
@@ -92,7 +92,7 @@ foreach ($headers as $h) {
         . '<th style="width:34px;">M1</th><th style="width:34px;">M2</th><th style="width:34px;">M3</th><th style="width:34px;">M4</th><th style="width:34px;">M5</th>'
         . '<th style="width:110px;">Remarks</th>'
         . '</tr></thead><tbody>'
-        . ($rows ? $rowsHtml : '<tr><td colspan="10" class="c">Belum ada isian.</td></tr>')
+        . ($rows ? $rowsHtml : '<tr><td colspan="10" class="c">No entries yet.</td></tr>')
         . '</tbody></table>'
         . $signsOf((int)$h['id']);
     $pages[] = ['period' => $periodLabel, 'pageNo' => count($pages) + 1, 'total' => $total, 'body' => $body];
@@ -106,6 +106,6 @@ pdf_render([
     'backHref'     => 'view_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data 3S-3T untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No 3S-3T data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

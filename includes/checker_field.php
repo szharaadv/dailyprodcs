@@ -20,7 +20,7 @@ function render_checker_field(string $label = 'Checker'): void
     ?>
     <div class="field-block">
         <label><?= htmlspecialchars($label) ?></label>
-        <select id="f_checker" class="locked-select" disabled title="Diisi otomatis dari akun yang login">
+        <select id="f_checker" class="locked-select" disabled title="Filled automatically from the signed-in account">
             <option value="<?= $id ?>" selected><?= htmlspecialchars($name) ?></option>
         </select>
     </div>

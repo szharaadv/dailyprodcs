@@ -50,7 +50,7 @@ function rowHtml(no, l) {
 // Remarks: ONE free-text box beside all rows (like the paper form). Every
 // Enter starts a new "- " point, so separate notes stay easy to read.
 let remarksText = '';
-const REMARKS_PH = '- Tulis catatan. Tekan Enter untuk poin berikutnya.';
+const REMARKS_PH = '- Write a note. Press Enter for the next point.';
 
 function remarksCellHtml() {
     return `<td class="pprod-remarks-cell" rowspan="${rowCount}"><textarea id="pprod-remarks" class="pprod-remarks" placeholder="${REMARKS_PH}">${escapeHtml(remarksText)}</textarea></td>`;
@@ -210,7 +210,7 @@ async function save(status, silent = false) {
     const payload = buildPayload(status);
     // Never let a background autosave persist an empty form as a draft.
     if (silent && !hasLineContent(payload)) return false;
-    if (!silent) statusLabel.textContent = 'Menyimpan…';
+    if (!silent) statusLabel.textContent = 'Saving…';
     const res = await fetch('ajax/save_painting_prod.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

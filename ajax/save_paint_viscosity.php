@@ -41,7 +41,7 @@ if (isset($input['field'])) {
     }
     if (!$unlocked && !is_current_period($month, $year)) {
         http_response_code(409);
-        echo json_encode(['error' => 'Bulan ini sudah lewat dan tidak bisa diubah lagi.']);
+        echo json_encode(['error' => 'This month has passed and can no longer be changed.']);
         exit;
     }
     $value = trim((string)($input['value'] ?? ''));
@@ -79,7 +79,7 @@ if (!$unlocked && !is_today_ymd($day, $month, $year)) {
     $isEmpty = $existing === false || $existing === null || $existing === '';
     if (!is_catchup_writable($isEmpty, $day, $month, $year)) {
         http_response_code(409);
-        echo json_encode(['error' => 'Tanggal ini sudah lewat/belum terjadi dan tidak bisa diubah.']);
+        echo json_encode(['error' => 'This date has passed or not yet come and cannot be changed.']);
         exit;
     }
 }

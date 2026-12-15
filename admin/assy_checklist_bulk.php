@@ -34,9 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk'
     }
 
     if (!$items) {
-        $error = 'Isi standar (Std Min / Std Max) untuk minimal satu checking item yang mau diterapkan.';
+        $error = 'Enter a standard (Std Min / Std Max) for at least one checking item to apply.';
     } elseif (!$pickModels && !array_filter(array_map('trim', $newModels))) {
-        $error = 'Pilih minimal satu model, atau ketik nama model baru.';
+        $error = 'Choose at least one model, or type a new model name.';
     } else {
         $pdo->beginTransaction();
 
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk'
 
         $parts = [count($targetIds) . ' model', count($items) . ' checking item',
                   $inserted . ' baris ditambah', $updated . ' baris diupdate'];
-        if ($createdModels) $parts[] = 'model baru dibuat: ' . implode(', ', $createdModels);
+        if ($createdModels) $parts[] = 'new models created: ' . implode(', ', $createdModels);
         // Post/Redirect/Get. After applying, reset ONLY the model selection
         // (checkboxes + new-model chips) — but KEEP the checking-item standards
         // the user typed, so they can apply the same standards to another set of
@@ -178,7 +178,7 @@ $base_url = '../';
 $active_nav = 'config-assy-checklist-bulk';
 $section_route = 'assembly_list.php';
 $page_title = 'Bulk Checking Item';
-$page_subtitle = 'Master Data · Terapkan satu checking item + standar ke banyak model sekaligus';
+$page_subtitle = 'Master Data · Apply checking items + standards to many models at once';
 require __DIR__ . '/../includes/app_top.php';
 ?>
 
@@ -190,18 +190,18 @@ require __DIR__ . '/../includes/app_top.php';
 
     <h3 class="bulk-h">1. Checking Item &amp; Standar</h3>
     <div class="copy-from">
-        <label>Salin item + standar dari model:</label>
+        <label>Copy items + standards from model:</label>
         <select id="copy-from" onchange="location.href='assy_checklist_bulk.php'+(this.value?('?copy_from='+this.value):'');">
-            <option value="">— mulai dari daftar standar (kosong) —</option>
+            <option value="">— start from the standard list (empty) —</option>
             <?php foreach ($models as $m): ?>
                 <option value="<?= (int)$m['id'] ?>" <?= $copyFrom === (int)$m['id'] ? 'selected' : '' ?>><?= htmlspecialchars($m['name']) ?></option>
             <?php endforeach; ?>
         </select>
         <?php if ($copyFrom && $copyFromName !== ''): ?>
-            <span class="copy-note">Disalin dari <b><?= htmlspecialchars($copyFromName) ?></b> — edit angkanya &amp; hapus baris yang tak dipakai, lalu pilih model tujuan.</span>
+            <span class="copy-note">Copied from <b><?= htmlspecialchars($copyFromName) ?></b> — edit the numbers &amp; delete unused rows, then choose the target models.</span>
         <?php endif; ?>
     </div>
-    <div class="bulk-note">Isi standar hanya untuk item yang mau diterapkan sekarang — bisa satu item saja. Baris yang standarnya kosong akan dilewati (tidak diterapkan).</div>
+    <div class="bulk-note">Enter standards only for the items to apply now — one item is fine. Rows with an empty standard are skipped (not applied).</div>
     <div id="fill-summary" class="fill-summary"></div>
     <div class="bulk-items-wrap">
     <table class="admin-table" id="bulk-items">
@@ -214,41 +214,41 @@ require __DIR__ . '/../includes/app_top.php';
             <tr>
                 <td class="rownum c"></td>
                 <td><input type="text" name="item_checking[]" autocomplete="off" value="<?= htmlspecialchars($r['checking']) ?>"></td>
-                <td><input type="text" name="item_standard[]" autocomplete="off" placeholder="opsional (mis. M8X25 = 2.6±0.3 Kg.m)" value="<?= htmlspecialchars($r['standard']) ?>"></td>
+                <td><input type="text" name="item_standard[]" autocomplete="off" placeholder="optional (e.g. M8X25 = 2.6±0.3 Kg.m)" value="<?= htmlspecialchars($r['standard']) ?>"></td>
                 <td><input type="text" name="item_min[]" autocomplete="off" value="<?= htmlspecialchars($r['min']) ?>"></td>
                 <td><input type="text" name="item_max[]" autocomplete="off" value="<?= htmlspecialchars($r['max']) ?>"></td>
-                <td class="c"><button type="button" class="row-del" title="Hapus baris">&times;</button></td>
+                <td class="c"><button type="button" class="row-del" title="Delete row">&times;</button></td>
             </tr>
             <?php endforeach; ?>
         </tbody>
     </table>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" id="add-row">+ Tambah baris item</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="add-row">+ Add item row</button>
 
-    <h3 class="bulk-h">2. Terapkan ke Model</h3>
+    <h3 class="bulk-h">2. Apply to Models</h3>
     <div class="bulk-models">
         <div id="exist-chips" class="chip-box"></div>
         <div class="ms-wrap">
-            <input type="text" id="exist-search" autocomplete="off" placeholder="cari model, centang untuk memilih (bisa banyak)">
+            <input type="text" id="exist-search" autocomplete="off" placeholder="search models, tick to select (several allowed)">
             <div id="exist-panel" class="ms-panel" hidden></div>
         </div>
-        <label class="pick-all-lite"><input type="checkbox" id="pick-all"> Pilih semua model (<?= count($models) ?>)</label>
+        <label class="pick-all-lite"><input type="checkbox" id="pick-all"> Select all models (<?= count($models) ?>)</label>
         <div id="exist-hidden"></div>
     </div>
 
     <div class="form-row" style="margin-top:14px;">
-        <label>Atau tambah model baru (centang beberapa dari Master Engine, atau ketik nama baru)</label>
+        <label>Or add new models (tick several from Master Engine, or type a new name)</label>
         <div id="newmodel-chips" class="chip-box"></div>
         <div class="ms-wrap">
-            <input type="text" id="ms-search" autocomplete="off" placeholder="ketik untuk cari / tambah, centang untuk memilih">
+            <input type="text" id="ms-search" autocomplete="off" placeholder="type to search / add, tick to select">
             <div id="ms-panel" class="ms-panel" hidden></div>
         </div>
-        <div class="chip-hint">Centang model di daftar (boleh banyak sekaligus &mdash; daftar tetap terbuka). Untuk nama di luar Master Engine, ketik lalu tekan <b>Enter</b>.</div>
+        <div class="chip-hint">Tick models in the list (several at once &mdash; the list stays open). For a name not in Master Engine, type it and press <b>Enter</b>.</div>
         <div id="newmodel-hidden"></div>
     </div>
 
     <div class="form-row" style="margin-top:16px;">
-        <button type="submit" class="btn">Terapkan ke Model Terpilih</button>
+        <button type="submit" class="btn">Apply to Selected Models</button>
     </div>
 </form>
 
@@ -442,11 +442,11 @@ function multiSelect(cfg) {
         const matches = cfg.items.filter(o => !q || o.label.toLowerCase().includes(q));
         let html = '';
         if (cfg.allowCustom && q && !cfg.items.some(o => o.label.toLowerCase() === q)) {
-            html += `<div class="ms-add" data-add="${esc(cfg.search.value.trim())}">+ Tambah "<b>${esc(cfg.search.value.trim())}</b>"</div>`;
+            html += `<div class="ms-add" data-add="${esc(cfg.search.value.trim())}">+ Add "<b>${esc(cfg.search.value.trim())}</b>"</div>`;
         }
         html += matches.map(o =>
             `<label class="ms-opt"><input type="checkbox" ${selected.has(String(o.value).toLowerCase()) ? 'checked' : ''} data-val="${esc(o.value)}"> ${esc(o.label)}</label>`
-        ).join('') || '<div class="ms-empty">Tidak ada hasil.</div>';
+        ).join('') || '<div class="ms-empty">No results.</div>';
         cfg.panel.innerHTML = html;
     }
     function open() { renderPanel(); cfg.panel.hidden = false; }

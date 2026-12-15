@@ -81,7 +81,7 @@ $export_route = 'sub_assembly_list.php'; $export_dept = $department_id; $export_
             <div class="cs-card-meta">
                 <?= (int)$row['filled_days'] ?> of <?= $daysInThisMonth ?> days filled
                 <?php if ($row['ng_count'] > 0): ?> &middot; <span style="color:#9b3b32;font-weight:700;"><?= (int)$row['ng_count'] ?> NG</span><?php endif; ?>
-                <?php if ($row['foreman_name']): ?> &middot; Dibuat oleh <?= htmlspecialchars($row['foreman_name']) ?><?php endif; ?>
+                <?php if ($row['foreman_name']): ?> &middot; Made by <?= htmlspecialchars($row['foreman_name']) ?><?php endif; ?>
             </div>
         </div>
         <span class="cs-status <?= $row['ng_count'] > 0 ? 'cs-status-draft' : 'cs-status-submitted' ?>"><?= $row['ng_count'] > 0 ? 'Has NG' : 'All OK' ?></span>

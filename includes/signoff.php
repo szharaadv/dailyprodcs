@@ -140,8 +140,8 @@ function signoff_month_blocker(PDO $pdo, string $type, int $headerId): ?string
     $missing = array_merge($p['missed'], $p['upcoming']);
     if (!$missing) return null;
     $list = count($missing) > 8 ? implode(', ', array_slice($missing, 0, 8)) . ', …' : implode(', ', $missing);
-    $what = $p['unit'] === 'minggu' ? 'minggu belum lengkap (minggu ' : 'hari kerja belum lengkap (tgl ';
-    return 'Belum bisa di-approve Supervisor: ' . count($missing) . " $what$list).";
+    $what = $p['unit'] === 'minggu' ? 'week(s) incomplete (week ' : 'working day(s) incomplete (date ';
+    return 'Supervisor approval not possible yet: ' . count($missing) . " $what$list).";
 }
 
 /** The sheet types that use signoff_month_blocker(). */
@@ -436,22 +436,22 @@ function signoff_pending_rows_all(PDO $pdo, ?string $role, ?string $onlyType = n
 function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): array
 {
     $cfg = signoff_types()[$type] ?? null;
-    if (!$cfg) return ['ok' => false, 'error' => 'Jenis checksheet tidak dikenal.'];
+    if (!$cfg) return ['ok' => false, 'error' => 'Unknown checksheet type.'];
 
     if ($role === 'checker')        { $idCol = $cfg['checker_col']; $atCol = 'checker_at'; }
     elseif ($role === 'foreman')    { $idCol = 'foreman_id';        $atCol = 'foreman_at'; }
     elseif ($role === 'supervisor') { $idCol = 'supervisor_id';     $atCol = 'supervisor_at'; }
-    else return ['ok' => false, 'error' => 'Peran Anda tidak bisa menandatangani.'];
+    else return ['ok' => false, 'error' => 'Your role cannot sign.'];
 
     // Painting/Assembling groups have no separate Foreman stage (the filler IS the
     // Foreman), so a separate Foreman stamp there does nothing.
     if ($role === 'foreman' && signoff_filler_is_foreman($type)) {
-        return ['ok' => false, 'error' => 'Checksheet ini tidak memakai tahap Foreman terpisah (pengisi dianggap Foreman).'];
+        return ['ok' => false, 'error' => 'This checksheet has no separate Foreman step (the person who fills it counts as Foreman).'];
     }
 
     // FO Pump group ends at the Foreman — there is no Supervisor stage.
     if ($role === 'supervisor' && !signoff_filler_is_foreman($type)) {
-        return ['ok' => false, 'error' => 'FO Pump hanya disetujui oleh Foreman (tidak ada tahap Supervisor).'];
+        return ['ok' => false, 'error' => 'FO Pump is approved by the Foreman only (no Supervisor step).'];
     }
 
     if ($role === 'supervisor' && ($why = signoff_month_blocker($pdo, $type, $headerId)) !== null) {
@@ -459,7 +459,7 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
     }
 
     $uid = (int)(current_user()['id'] ?? 0);
-    if ($uid <= 0) return ['ok' => false, 'error' => 'Sesi tidak valid.'];
+    if ($uid <= 0) return ['ok' => false, 'error' => 'Invalid session.'];
 
     // Section scope: unless Admin, the signer must be assigned (m_user_section)
     // to this checksheet's section in the record's own department.
@@ -469,7 +469,7 @@ function signoff_stamp(PDO $pdo, string $type, int $headerId, string $role): arr
         $dStmt->execute([$headerId]);
         $dept = (int)$dStmt->fetchColumn();
         if (!in_array($dept, _signoff_user_dept_ids($pdo, $uid, $cfg['route']), true)) {
-            return ['ok' => false, 'error' => 'Anda bukan approver untuk section/departemen ini.'];
+            return ['ok' => false, 'error' => 'You are not an approver for this section/department.'];
         }
     }
 
@@ -506,24 +506,24 @@ function signoff_steps(?array $h, ?string $type = null): array
     // sheet, then the Foreman who approves it. A submitted sheet counts as made
     // even when the operator's own stamp time is missing (older records).
     return [
-        ['role' => 'checker', 'label' => 'Dibuat · Operator',     'name' => $h['checker_name'] ?? null,
+        ['role' => 'checker', 'label' => 'Made · Operator',     'name' => $h['checker_name'] ?? null,
          'at' => $h ? ($h['checker_at'] ?? null) ?: ($h['created_at'] ?? null) : null],
-        ['role' => 'foreman', 'label' => 'Disetujui · Foreman',   'name' => $h['foreman_name'] ?? null, 'at' => $h['foreman_at'] ?? null],
+        ['role' => 'foreman', 'label' => 'Approved · Foreman',   'name' => $h['foreman_name'] ?? null, 'at' => $h['foreman_at'] ?? null],
     ];
 }
 
 /** Overall status of a record: label + css class (done|waiting|empty). */
 function signoff_overall(?array $h, ?string $type = null): array
 {
-    if (!$h) return ['label' => 'Belum diisi', 'cls' => 'empty'];
+    if (!$h) return ['label' => 'Not filled', 'cls' => 'empty'];
     if ($type !== null && signoff_filler_is_foreman($type)) {
-        if (!empty($h['supervisor_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
-        if (!empty($h['checker_at']))    return ['label' => 'Menunggu Supervisor', 'cls' => 'waiting'];
-        return ['label' => 'Belum diisi', 'cls' => 'empty'];
+        if (!empty($h['supervisor_at'])) return ['label' => 'Done', 'cls' => 'done'];
+        if (!empty($h['checker_at']))    return ['label' => 'Waiting for Supervisor', 'cls' => 'waiting'];
+        return ['label' => 'Not filled', 'cls' => 'empty'];
     }
     // FO Pump group: Operator -> Foreman (final).
-    if (!empty($h['foreman_at'])) return ['label' => 'Selesai', 'cls' => 'done'];
-    return ['label' => 'Menunggu Foreman', 'cls' => 'waiting'];
+    if (!empty($h['foreman_at'])) return ['label' => 'Done', 'cls' => 'done'];
+    return ['label' => 'Waiting for Foreman', 'cls' => 'waiting'];
 }
 
 /** Format a datetime for display, or '' when null. */
@@ -557,9 +557,9 @@ function signoff_render_stepper(?array $h, ?string $nextRole = null, ?string $yo
             $out .= '<div class="signoff-name">' . htmlspecialchars($s['name'] ?? '—') . '</div>';
             $out .= '<div class="signoff-time">' . htmlspecialchars(signoff_time($s['at'])) . '</div>';
         } elseif ($youRole && $s['role'] === $youRole) {
-            $out .= '<div class="signoff-hint">Giliran Anda</div>';
+            $out .= '<div class="signoff-hint">Your turn</div>';
         } else {
-            $out .= '<div class="signoff-name" style="color:#9aa1ab;">belum</div>';
+            $out .= '<div class="signoff-name" style="color:#9aa1ab;">pending</div>';
         }
         $out .= '</div>';
     }

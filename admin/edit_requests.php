@@ -92,7 +92,7 @@ require __DIR__ . '/../includes/app_top.php';
             <?php $isFill = ($row['header_id'] === null); ?>
             <td>
                 <?php if ($isFill): ?>
-                    <span class="badge badge-off" style="background:#eef2ff;color:#3949ab;">Isi tgl <?= htmlspecialchars(date('d/m/Y', strtotime($row['target_date']))) ?></span>
+                    <span class="badge badge-off" style="background:#eef2ff;color:#3949ab;">Fill date <?= htmlspecialchars(date('d/m/Y', strtotime($row['target_date']))) ?></span>
                     <?php if ($row['label']): ?><div class="import-hint"><?= htmlspecialchars($row['label']) ?></div><?php endif; ?>
                 <?php else: ?>
                     <?= htmlspecialchars($row['label'] ?? ('#' . $row['header_id'])) ?>

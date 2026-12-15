@@ -32,7 +32,7 @@ $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($jenisList[$jenis])) {
-        $error = 'Pilih dulu alasan masuk kerja hari ini.';
+        $error = 'Choose why you are working today first.';
     } else {
         $pdo->prepare(
             'INSERT INTO t_offday_reason (user_id, tanggal, jenis, keterangan) VALUES (?, ?, ?, ?)
@@ -44,18 +44,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-$bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+$hari = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+$bulan = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 $t = strtotime($today);
 $icons = ['lembur' => '⏱️', 'ganti_hari' => '🔁', 'view' => '👁️'];
-$hints = ['lembur' => 'Kerja tambahan di luar jadwal', 'ganti_hari' => 'Mengganti hari kerja yang diliburkan', 'view' => 'Hanya melihat check sheet'];
+$hints = ['lembur' => 'Extra work outside the schedule', 'ganti_hari' => 'Making up a working day that was given off', 'view' => 'Only viewing check sheets'];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keterangan masuk kerja — Daily Prod</title>
+    <title>Weekend work reason — Daily Prod</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/app.css?v=<?= @filemtime(__DIR__ . '/assets/css/app.css') ?: 1 ?>">
@@ -109,20 +109,20 @@ $hints = ['lembur' => 'Kerja tambahan di luar jadwal', 'ganti_hari' => 'Menggant
             <div class="od-cal-mon"><?= $bulan[(int)date('n', $t)] . ' ' . date('Y', $t) ?></div>
         </div>
         <div>
-            <h1>Hari ini bukan hari kerja</h1>
-            <p>Sesuai YADIN Calendar, <?= htmlspecialchars(tanggal_hari_id($today)) ?> adalah hari libur akhir pekan.</p>
-            <?php if (offday_is_simulated()): ?><span class="od-sim">SIMULASI</span><?php endif; ?>
+            <h1>Today is not a working day</h1>
+            <p>According to the YADIN Calendar, <?= htmlspecialchars(tanggal_hari_id($today)) ?> is a weekend day off.</p>
+            <?php if (offday_is_simulated()): ?><span class="od-sim">SIMULATION</span><?php endif; ?>
         </div>
     </div>
     <div class="od-body">
-        <p class="od-hello">Halo, <?= htmlspecialchars($me['name']) ?> 👋</p>
-        <p class="od-sub">Sebelum mengisi check sheet, isi dulu keterangan kenapa hari ini masuk kerja. Cukup sekali untuk hari ini.</p>
+        <p class="od-hello">Hi, <?= htmlspecialchars($me['name']) ?> 👋</p>
+        <p class="od-sub">Before filling in check sheets, tell us why you are working today. You only need to do this once today.</p>
 
         <?php if ($error): ?><div class="od-alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 
         <form method="post">
             <input type="hidden" name="next" value="<?= htmlspecialchars($next) ?>">
-            <span class="od-label">Alasan masuk kerja</span>
+            <span class="od-label">Reason for working</span>
             <div class="od-options">
                 <?php foreach ($jenisList as $k => $label): ?>
                 <label class="od-option">
@@ -133,11 +133,11 @@ $hints = ['lembur' => 'Kerja tambahan di luar jadwal', 'ganti_hari' => 'Menggant
                 </label>
                 <?php endforeach; ?>
             </div>
-            <label class="od-label" for="keterangan">Keterangan <span style="text-transform:none;letter-spacing:0;font-weight:500">(boleh dikosongkan)</span></label>
-            <textarea class="od-text" id="keterangan" name="keterangan" maxlength="255" placeholder="contoh: Lembur kejar target ekspor"><?= htmlspecialchars($ket) ?></textarea>
-            <button type="submit" class="od-btn">Simpan &amp; lanjut &rarr;</button>
+            <label class="od-label" for="keterangan">Note <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></label>
+            <textarea class="od-text" id="keterangan" name="keterangan" maxlength="255" placeholder="e.g. Overtime to meet the export target"><?= htmlspecialchars($ket) ?></textarea>
+            <button type="submit" class="od-btn">Save &amp; continue &rarr;</button>
         </form>
-        <p class="od-foot">Bukan <?= htmlspecialchars($me['name']) ?>? <a href="logout.php">Logout</a></p>
+        <p class="od-foot">Not <?= htmlspecialchars($me['name']) ?>? <a href="logout.php">Logout</a></p>
     </div>
 </div>
 </body>

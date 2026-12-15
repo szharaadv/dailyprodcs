@@ -41,6 +41,8 @@ if (!$header_id && !$unlockedEdit) {
 }
 // Fill rule (includes/calendar_lib.php): a YADIN Calendar holiday is locked;
 // a plain Saturday/Sunday needs the department's reason (lembur etc.) first.
+// Admin / Super Admin may date a new record on any past day (holidays stay locked).
+if (!$header_id && !$unlockedEdit && ($bd = admin_backdate_date($input['tanggal'] ?? null))) $tanggal = $bd;
 if (!$header_id) fill_day_guard_json($pdo, (int)$department_id, $tanggal);
 
 $employee = $input['employee_count'] ?? null;
@@ -78,7 +80,9 @@ try {
         if ($existing && $existing['status'] === 'submitted') {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Laporan untuk hari ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => $tanggal === date('Y-m-d')
+                ? 'Today\'s report has been submitted and can no longer be changed.'
+                : 'The report for ' . date('d/m/Y', strtotime($tanggal)) . ' has already been submitted and can no longer be changed.']);
             exit;
         }
         $header_id = $existing ? (int)$existing['id'] : 0;
@@ -118,7 +122,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Checksheet ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This checksheet has been submitted and can no longer be changed.']);
             exit;
         }
         $pdo->prepare('DELETE FROM t_fopump_line WHERE header_id = ?')->execute([$header_id]);

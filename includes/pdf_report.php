@@ -134,12 +134,12 @@ function pdf_render(array $o): void
 </head>
 <body>
 <div class="toolbar">
-    <a class="btn btn-back" href="<?= pdf_e($backHref) ?>">&larr; Kembali</a>
-    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF<?= isset($o['toolbarLabel']) ? ' — ' . pdf_e($o['toolbarLabel']) : '' ?></button>
+    <a class="btn btn-back" href="<?= pdf_e($backHref) ?>">&larr; Back</a>
+    <button class="btn btn-print" onclick="window.print()">&#128424; Print / Save PDF<?= isset($o['toolbarLabel']) ? ' — ' . pdf_e($o['toolbarLabel']) : '' ?></button>
 </div>
 
 <?php if (!$pages): ?>
-    <div class="page"><div class="empty"><?= pdf_e($o['emptyText'] ?? 'Tidak ada data.') ?></div></div>
+    <div class="page"><div class="empty"><?= pdf_e($o['emptyText'] ?? 'No data.') ?></div></div>
 <?php endif; ?>
 
 <?php foreach ($pages as $p): ?>

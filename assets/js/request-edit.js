@@ -21,12 +21,12 @@
                 </div>
                 <p class="re-record-label" id="re-record-label"></p>
                 <div class="form-row">
-                    <label>Nama kamu</label>
+                    <label>Your name</label>
                     <select id="re-requester"><option value="">Loading...</option></select>
                 </div>
                 <div class="form-row">
-                    <label>Alasan / apa yang perlu diperbaiki</label>
-                    <textarea id="re-reason" rows="3" placeholder="Contoh: salah input nilai di item Water pump pressure"></textarea>
+                    <label>Reason / what needs fixing</label>
+                    <textarea id="re-reason" rows="3" placeholder="e.g. wrong value entered for Water pump pressure"></textarea>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" id="re-cancel">Cancel</button>
@@ -107,14 +107,14 @@
         currentType = fill.type;
         currentId = null;
         currentFill = fill;
-        await openModalCommon('Request isi tanggal terlewat', fill.label);
+        await openModalCommon('Request to fill a missed date', fill.label);
     }
 
     async function submitRequest() {
         const requester = modal.querySelector('#re-requester').value;
         const reason = modal.querySelector('#re-reason').value.trim();
         if (!requester || !reason) {
-            alert('Pilih nama kamu dan isi alasannya dulu.');
+            alert('Choose your name and enter a reason first.');
             return;
         }
         const payload = {
@@ -138,12 +138,12 @@
         });
         const data = await res.json();
         if (!data.success) {
-            alert(data.error || 'Gagal mengirim request.');
+            alert(data.error || 'Failed to send the request.');
             return;
         }
         alert(currentMode === 'fill'
-            ? 'Request untuk mengisi tanggal terlewat terkirim. Menunggu persetujuan Admin.'
-            : 'Request edit terkirim. Menunggu persetujuan Admin.');
+            ? 'Request to fill the missed date sent. Waiting for Admin approval.'
+            : 'Edit request sent. Waiting for Admin approval.');
         closeModal();
     }
 

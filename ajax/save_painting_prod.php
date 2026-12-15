@@ -82,7 +82,7 @@ try {
         if ($existing && $existing['status'] === 'submitted') {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Laporan untuk hari ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'Today\'s report has been submitted and can no longer be changed.']);
             exit;
         }
         $header_id = $existing ? (int)$existing['id'] : 0;
@@ -116,7 +116,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Laporan ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This report has been submitted and can no longer be changed.']);
             exit;
         }
         $pdo->prepare('DELETE FROM t_painting_prod_line WHERE header_id = ?')->execute([$header_id]);

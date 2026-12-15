@@ -95,3 +95,16 @@ function pending_edit_request_count(PDO $pdo): int
 {
     return (int) $pdo->query("SELECT COUNT(*) FROM t_edit_request WHERE status = 'pending'")->fetchColumn();
 }
+
+/**
+ * Admin / Super Admin backdate: the date a NEW record may take when an admin
+ * picks it on the form (any valid date up to today). Null for everyone else or
+ * an invalid date. Holidays are still rejected afterwards by fill_day_guard_json().
+ */
+function admin_backdate_date($requested): ?string
+{
+    if (!is_admin() || !is_string($requested)) return null;
+    $d = DateTime::createFromFormat('Y-m-d', $requested);
+    if (!$d || $d->format('Y-m-d') !== $requested || $requested > date('Y-m-d')) return null;
+    return $requested;
+}

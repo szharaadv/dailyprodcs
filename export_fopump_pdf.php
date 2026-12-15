@@ -20,7 +20,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='fopump_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -65,13 +65,13 @@ foreach ($headers as $h) {
             . '<td>' . $e($l['assembly_model']) . '</td><td class="c">' . $e($l['assembly_qty']) . '</td>'
             . '<td>' . $e($l['export_model']) . '</td><td class="c">' . $e($l['export_qty']) . '</td></tr>';
     }
-    $body = '<div class="banner">Operator: ' . $e($h['operator'] ?? '-') . ' &nbsp;|&nbsp; Tanggal: ' . $e($h['tanggal'])
+    $body = '<div class="banner">Operator: ' . $e($h['operator'] ?? '-') . ' &nbsp;|&nbsp; Date: ' . $e($h['tanggal'])
         . '</div>'
         . '<table class="data"><thead><tr>'
         . '<th style="width:34px;">No</th><th>Production Model</th><th style="width:55px;">Qty</th>'
         . '<th>Assembly Model</th><th style="width:55px;">Qty</th><th>Export Model</th><th style="width:55px;">Qty</th>'
         . '</tr></thead><tbody>'
-        . ($lines ? $rowsHtml : '<tr><td colspan="7" class="c">Tidak ada baris.</td></tr>')
+        . ($lines ? $rowsHtml : '<tr><td colspan="7" class="c">No rows.</td></tr>')
         . '</tbody></table>'
         . '<div class="summary">Total &mdash; Production: ' . $tp . ' &nbsp; Assembly: ' . $ta . ' &nbsp; Export: ' . $tx . '</div>'
         . signoff_footer_html($pdo, 'fopump', (int)$h['id']);
@@ -84,8 +84,8 @@ pdf_render([
     'meta'         => pdf_doc_meta($section, 'FO PUMP DAILY PRODUCTION REPORT'),
     'logo'         => pdf_logo_data_uri(),
     'backHref'     => 'view_fopump_checksheets.php',
-    'toolbarLabel' => $periodLabel . ' (' . $total . ($isDaily ? ' report' : ' hari') . ')',
+    'toolbarLabel' => $periodLabel . ' (' . $total . ($isDaily ? ' report' : ' days') . ')',
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

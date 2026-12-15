@@ -58,12 +58,14 @@ $rows           = $input['rows'] ?? [];
 
 if (!$tanggal || !$department_id || !$condition_id || !$checker_id || !$jam || !$shift_id || empty($rows)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 
 // Fill rule (includes/calendar_lib.php): a YADIN Calendar holiday is locked;
 // a plain Saturday/Sunday needs the department's reason (lembur etc.) first.
+// Admin / Super Admin may date a new record on any past day (holidays stay locked).
+if (!$header_id && !$unlockedEdit && ($bd = admin_backdate_date($input['tanggal'] ?? null))) $tanggal = $bd;
 if (!$header_id) fill_day_guard_json($pdo, (int)$department_id, $tanggal);
 
 // Checker sign-off: stamped the moment the sheet is submitted; a draft leaves
@@ -88,7 +90,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Checksheet ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This checksheet has been submitted and can no longer be changed.']);
             exit;
         }
 

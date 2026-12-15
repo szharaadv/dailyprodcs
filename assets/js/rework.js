@@ -11,7 +11,7 @@
             body: JSON.stringify(body),
         });
         let data = {};
-        try { data = await res.json(); } catch (e) { data = { error: 'Server tidak merespons (HTTP ' + res.status + ').' }; }
+        try { data = await res.json(); } catch (e) { data = { error: 'The server did not respond (HTTP ' + res.status + ').' }; }
         if (!res.ok && !data.error) data.error = 'HTTP ' + res.status;
         return data;
     }
@@ -64,15 +64,15 @@
                 remarks: document.getElementById('f_remarks').value,
             };
             createBtn.disabled = true;
-            createBtn.textContent = 'Menyimpan…';
+            createBtn.textContent = 'Saving…';
             const data = await post(body);
             if (data.ok) {
                 location.href = 'rework_tag.php?id=' + data.id + '&new=1';
                 return;
             }
-            err.textContent = data.error || 'Gagal menyimpan.';
+            err.textContent = data.error || 'Failed to save.';
             createBtn.disabled = false;
-            createBtn.textContent = 'Buat Tag HOLD';
+            createBtn.textContent = 'Create HOLD Tag';
         });
     }
 
@@ -103,18 +103,18 @@
             const data = await post({ action: 'status', id: TAG_ID, to, note: note.value });
             ok.disabled = false;
             if (data.ok) { location.href = 'rework_tag.php?id=' + TAG_ID; return; }
-            err.textContent = data.error || 'Gagal menyimpan.';
+            err.textContent = data.error || 'Failed to save.';
         });
     }
 
     // ---- Tag detail: approve ----
     document.querySelectorAll('[data-rw-approve]').forEach((btn) => btn.addEventListener('click', async () => {
         const role = btn.dataset.rwApprove;
-        if (!confirm('Approve tag ini sebagai ' + (role === 'foreman' ? 'Foreman' : 'Supervisor') + '?')) return;
+        if (!confirm('Approve this tag as ' + (role === 'foreman' ? 'Foreman' : 'Supervisor') + '?')) return;
         btn.disabled = true;
         const data = await post({ action: 'approve', id: TAG_ID, role });
         if (data.ok) { location.href = 'rework_tag.php?id=' + TAG_ID; return; }
         btn.disabled = false;
-        alert(data.error || 'Gagal approve.');
+        alert(data.error || 'Approval failed.');
     }));
 })();

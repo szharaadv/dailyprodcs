@@ -31,8 +31,8 @@ function excel_available(): bool
 /** Bulan Indonesia. */
 function excel_month_label(int $month, int $year): string
 {
-    $names = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
-        'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    $names = [1 => 'January', 'February', 'March', 'April', 'May', 'June', 'July',
+        'August', 'September', 'October', 'November', 'December'];
     return ($names[$month] ?? $month) . ' ' . $year;
 }
 
@@ -57,7 +57,7 @@ function excel_render_header($sheet, string $title, string $monthLabel, array $d
 
     // "Bulan : …" A3:{lastCol}4
     $sheet->mergeCells("A3:{$lastCol}4");
-    $sheet->setCellValue('A3', 'Bulan : ' . $monthLabel);
+    $sheet->setCellValue('A3', 'Month : ' . $monthLabel);
     $sheet->getStyle('A3')->getFont()->setBold(true)->setSize(12);
     $sheet->getStyle('A3')->getAlignment()
         ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
@@ -78,7 +78,7 @@ function excel_render_header($sheet, string $title, string $monthLabel, array $d
     $box = [
         ['No. Doc', $doc['no'] ?? ''],
         ['Revisi',  $doc['rev'] ?? ''],
-        ['Tgl',     $doc['date'] ?? ''],
+        ['Date',    $doc['date'] ?? ''],
         ['Halaman', '1 / 1'],
     ];
     foreach ($box as $i => [$label, $value]) {

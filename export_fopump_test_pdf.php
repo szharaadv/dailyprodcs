@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='fopump_test_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -67,7 +67,7 @@ foreach ($headers as $h) {
     $body = '<div class="banner">Checker: ' . $e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; Model: ' . $e($h['model_name'])
         . ' &nbsp;|&nbsp; Destination: ' . $e($h['destination']) . '</div>'
         . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>RPM</th><th>CC/sec</th><th>Shim</th></tr></thead><tbody>'
-        . ($rows ? $rowsHtml : '<tr><td colspan="4" class="c">Tidak ada baris.</td></tr>')
+        . ($rows ? $rowsHtml : '<tr><td colspan="4" class="c">No rows.</td></tr>')
         . '</tbody></table>'
         . signoff_footer_html($pdo, 'fopump_test', (int)$h['id']);
     $pages[] = ['period' => $periodLabel, 'pageNo' => count($pages) + 1, 'total' => $total, 'body' => $body];
@@ -81,6 +81,6 @@ pdf_render([
     'backHref'     => 'fopump_test_list.php',
     'toolbarLabel' => $periodLabel . ' (' . $total . ' record)',
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data test untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No test data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

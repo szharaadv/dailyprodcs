@@ -67,8 +67,8 @@ $back = isset($_GET['back']) && $_GET['back'] !== '' ? (string)$_GET['back'] : h
 $backHref = 'view_fopump_check_checksheets.php?' . $back;
 $backQ = '&back=' . urlencode($back);
 
-$hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-$bulanNames = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$hariNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+$bulanNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 $ts = strtotime($date);
 $dateLabel = $hariNames[(int)date('w', $ts)] . ', ' . date('j', $ts) . ' ' . $bulanNames[(int)date('n', $ts)] . ' ' . date('Y', $ts);
 
@@ -82,10 +82,10 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <div class="dept-context">
-        <a href="<?= htmlspecialchars($backHref) ?>" class="dept-switch-link">&larr; Kembali ke daftar</a>
+        <a href="<?= htmlspecialchars($backHref) ?>" class="dept-switch-link">&larr; Back to list</a>
         <span class="detail-daynav">
-            <?php if ($prevDay): ?><a class="dept-switch-link" href="view_fopump_check_detail.php?date=<?= $prevDay ?><?= $backQ ?>">&larr; Hari sebelumnya</a><?php else: ?><span class="dept-switch-link dept-switch-link-disabled">&larr; Hari sebelumnya</span><?php endif; ?>
-            <?php if ($nextDay): ?><a class="dept-switch-link" href="view_fopump_check_detail.php?date=<?= $nextDay ?><?= $backQ ?>">Hari berikutnya &rarr;</a><?php else: ?><span class="dept-switch-link dept-switch-link-disabled">Hari berikutnya &rarr;</span><?php endif; ?>
+            <?php if ($prevDay): ?><a class="dept-switch-link" href="view_fopump_check_detail.php?date=<?= $prevDay ?><?= $backQ ?>">&larr; Previous day</a><?php else: ?><span class="dept-switch-link dept-switch-link-disabled">&larr; Previous day</span><?php endif; ?>
+            <?php if ($nextDay): ?><a class="dept-switch-link" href="view_fopump_check_detail.php?date=<?= $nextDay ?><?= $backQ ?>">Next day &rarr;</a><?php else: ?><span class="dept-switch-link dept-switch-link-disabled">Next day &rarr;</span><?php endif; ?>
         </span>
         <a href="export_fopump_check_pdf.php?date=<?= htmlspecialchars($date) ?>" target="_blank" class="dept-switch-link dept-switch-link-next">Export PDF &rarr;</a>
     </div>
@@ -100,7 +100,7 @@ require __DIR__ . '/includes/app_top.php';
 </div>
 
 <?php if (!$records): ?>
-    <div class="empty-state">Tidak ada FO Pump Check yang sudah disubmit pada <?= htmlspecialchars($dateLabel) ?>.</div>
+    <div class="empty-state">No FO Pump Checks submitted on <?= htmlspecialchars($dateLabel) ?>.</div>
 <?php endif; ?>
 
 <?php foreach ($records as $r): $ov = signoff_overall($r, 'fopump_check'); ?>
@@ -109,7 +109,7 @@ require __DIR__ . '/includes/app_top.php';
         <h2 class="fopv-model"><?= htmlspecialchars($r['model_name']) ?></h2>
         <?php if ($r['ng']): ?><span class="cs-status cs-status-draft"><?= $r['ng'] ?> NG</span><?php else: ?><span class="cs-status cs-status-submitted">All OK</span><?php endif; ?>
         <span class="signoff-badge <?= $ov['cls'] ?>"><?= htmlspecialchars($ov['label']) ?></span>
-        <a class="dept-switch-link fopv-edit" href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>">Buka check sheet &rarr;</a>
+        <a class="dept-switch-link fopv-edit" href="fopump_check_list.php?department_id=<?= $department_id ?>&model_id=<?= (int)$r['model_id'] ?>">Open check sheet &rarr;</a>
     </div>
 
     <div class="form-grid-top fopv-info">
@@ -141,7 +141,7 @@ require __DIR__ . '/includes/app_top.php';
                     <?php endforeach; ?>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (!$items): ?><tr><td colspan="<?= 3 + count($r['samples']) ?>" class="empty">Tidak ada item.</td></tr><?php endif; ?>
+                <?php if (!$items): ?><tr><td colspan="<?= 3 + count($r['samples']) ?>" class="empty">No items.</td></tr><?php endif; ?>
             </tbody>
         </table>
     </div>

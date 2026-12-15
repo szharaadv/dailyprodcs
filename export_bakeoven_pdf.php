@@ -21,7 +21,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='bakeoven_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -67,8 +67,8 @@ foreach ($ovens as $ov) {
     }
 
     $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_bakeoven_header', [
-        ['col' => 'foreman_id',    'title' => 'Diperiksa oleh', 'role' => 'Foreman'],
-        ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+        ['col' => 'foreman_id',    'title' => 'Checked by', 'role' => 'Foreman'],
+        ['col' => 'supervisor_id', 'title' => 'Approved by', 'role' => 'Supervisor'],
     ], (int)$hdr['id'], 'bakeoven') : '';
 
     if ($isDaily) {
@@ -79,13 +79,13 @@ foreach ($ovens as $ov) {
             $rowsHtml .= '<tr><td class="c">' . $n . '</td><td>' . $e($t['time_label']) . '</td>'
                 . '<td class="c">' . $e($v !== '' ? $v : '-') . '</td></tr>';
         }
-        $body = '<div class="banner">Bake Oven: ' . $e($ov['name']) . ' &nbsp;|&nbsp; Tanggal: ' . $e($date) . '</div>'
-            . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>Waktu Cek</th><th style="width:140px;">Actual Temp (&deg;C)</th></tr></thead><tbody>'
-            . ($times ? $rowsHtml : '<tr><td colspan="3" class="c">Belum ada waktu cek.</td></tr>')
+        $body = '<div class="banner">Bake Oven: ' . $e($ov['name']) . ' &nbsp;|&nbsp; Date: ' . $e($date) . '</div>'
+            . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>Check Time</th><th style="width:140px;">Actual Temp (&deg;C)</th></tr></thead><tbody>'
+            . ($times ? $rowsHtml : '<tr><td colspan="3" class="c">No check times yet.</td></tr>')
             . '</tbody></table>' . $signs;
     } else {
         // Monthly grid: times down, days across.
-        $head = '<tr><th style="width:26px;">No</th><th style="width:70px;">Waktu Cek</th>';
+        $head = '<tr><th style="width:26px;">No</th><th style="width:70px;">Check Time</th>';
         for ($dcol = 1; $dcol <= $daysInMonth; $dcol++) $head .= '<th>' . $dcol . '</th>';
         $head .= '</tr>';
         $rowsHtml = ''; $n = 0;
@@ -100,7 +100,7 @@ foreach ($ovens as $ov) {
         }
         $body = '<div class="banner">Bake Oven: ' . $e($ov['name']) . '</div>'
             . '<table class="grid"><thead>' . $head . '</thead><tbody>'
-            . ($times ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 2) . '" class="c">Belum ada waktu cek.</td></tr>')
+            . ($times ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 2) . '" class="c">No check times yet.</td></tr>')
             . '</tbody></table>' . $signs;
     }
     $pages[] = ['period' => $periodLabel, 'pageNo' => count($pages) + 1, 'total' => count($ovens), 'body' => $body];
@@ -114,6 +114,6 @@ pdf_render([
     'backHref'     => 'view_bakeoven_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data Bake Oven untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No Bake Oven data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

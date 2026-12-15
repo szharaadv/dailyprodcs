@@ -129,6 +129,8 @@ if ($draft) {
 // has (so items dropped in an earlier revision don't come back), each with an ×
 // to remove it.
 $revise_item_ids = ($revise_mode && $draft) ? array_map('intval', array_keys($draft_values)) : [];
+// Admin / Super Admin may pick any past date for a NEW record (server: admin_backdate_date()).
+$admin_pick = is_admin() && !$draft && !$catchup_tanggal;
 
 $selected_model_id = $_GET['model_id'] ?? ($draft['model_id'] ?? ($models[0]['id'] ?? null));
 $selected_model_name = '';
@@ -148,22 +150,24 @@ require __DIR__ . '/includes/app_top.php';
 
 <div class="checksheet-card">
     <?php if ($revise_mode): ?>
-    <div class="alert alert-ok">Mode Revisi — ubah nilainya bila perlu, dan klik <b>×</b> untuk menghapus item. Saat disimpan, hanya item yang tidak dihapus yang dipertahankan.</div>
+    <div class="alert alert-ok">Revision mode — change values if needed, and click <b>×</b> to remove an item. On save, only items not removed are kept.</div>
     <?php elseif ($editing_unlocked): ?>
     <div class="alert alert-ok">Editing a past record (<?= htmlspecialchars($draft['tanggal']) ?>). Changes save back to that same date.</div>
     <?php elseif ($catchup_tanggal): ?>
     <div class="alert alert-ok">Catching up on a missed day (<?= htmlspecialchars($catchup_tanggal) ?>).  </div>
+    <?php elseif ($admin_pick): ?>
+    <div class="alert alert-ok">Admin mode: you can pick a past date to backdate this check sheet. Holidays stay locked.</div>
     <?php endif; ?>
     <div class="form-grid-top">
         <div class="field-block">
-            <label>Tanggal</label>
+            <label>Date</label>
             <input type="text" id="f_tanggal" class="holiday-date-input" readonly
-                   value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d') ?>">
+                   value="<?= $draft ? htmlspecialchars($draft['tanggal']) : htmlspecialchars($selected_date) ?>" max="<?= date('Y-m-d') ?>"<?php if (!$admin_pick): ?> min="<?= date('Y-m-d') ?>"<?php endif; ?>>
         </div>
 
         <div class="field-block">
             <label>Model</label>
-            <input type="text" id="f_model" placeholder="Cari model…" value="<?= htmlspecialchars($selected_model_name) ?>">
+            <input type="text" id="f_model" placeholder="Search model…" value="<?= htmlspecialchars($selected_model_name) ?>">
         </div>
 
         <?php render_checker_field('Checker'); ?>
@@ -213,18 +217,18 @@ require __DIR__ . '/includes/app_top.php';
                 </tr>
             </thead>
             <tbody id="assy-tbody">
-                <tr><td colspan="<?= $revise_mode ? 7 : 6 ?>" class="empty">Memuat data…</td></tr>
+                <tr><td colspan="<?= $revise_mode ? 7 : 6 ?>" class="empty">Loading data…</td></tr>
             </tbody>
         </table>
     </div>
 
     <div class="actions">
-        <div class="progress-label" id="progress-label">Memuat…</div>
+        <div class="progress-label" id="progress-label">Loading…</div>
         <div class="progress-bar"><div class="progress-bar-fill" id="progress-bar-fill"></div></div>
         <?php if (!$revise_mode): ?>
         <button type="button" class="btn btn-draft" id="btn-draft">Save as Draft</button>
         <?php endif; ?>
-        <button type="button" class="btn btn-submit" id="btn-submit"><?= $revise_mode ? 'Simpan Revisi' : 'Submit' ?></button>
+        <button type="button" class="btn btn-submit" id="btn-submit"><?= $revise_mode ? 'Save Revision' : 'Submit' ?></button>
     </div>
 </div>
 

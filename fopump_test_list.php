@@ -70,7 +70,7 @@ $export_route = 'fopump_test_list.php'; $export_dept = (int)$department['id']; r
     <div class="form-grid-top" id="form-grid-top">
         <div class="field-block">
             <label>Model</label>
-            <input type="text" id="f_model" placeholder="Cari model…" value="<?= htmlspecialchars($selected_model_name) ?>">
+            <input type="text" id="f_model" placeholder="Search model…" value="<?= htmlspecialchars($selected_model_name) ?>">
         </div>
         <div class="field-block">
             <label>Tujuan</label>
@@ -85,7 +85,7 @@ $export_route = 'fopump_test_list.php'; $export_dept = (int)$department['id']; r
         <div class="field-block"><label>Master Test</label><div class="static-value" id="f_master_test">-</div></div>
         <div class="field-block">
             <label>Oil Pressure</label>
-            <input type="text" id="f_oil_pressure" placeholder="mis. 5-7">
+            <input type="text" id="f_oil_pressure" placeholder="e.g. 5-7">
         </div>
         <div class="field-block">
             <label>Oil Temp.</label>
@@ -93,10 +93,10 @@ $export_route = 'fopump_test_list.php'; $export_dept = (int)$department['id']; r
         </div>
         <div class="field-block">
             <label>Room Temp.</label>
-            <input type="text" id="f_room_temp" placeholder="mis. 28-30° C">
+            <input type="text" id="f_room_temp" placeholder="e.g. 28-30° C">
         </div>
         <div class="field-block">
-            <label>Jam Mulai Test</label>
+            <label>Test Start Time</label>
             <input type="text" id="f_start_test_time" class="time-24h" inputmode="numeric" maxlength="5" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">
         </div>
         <?php render_checker_field('Checker'); ?>
@@ -122,7 +122,7 @@ $export_route = 'fopump_test_list.php'; $export_dept = (int)$department['id']; r
 
     <div class="fopump-check-toolbar">
         <button type="button" class="btn btn-secondary" id="btn-add-row">+ Add Row</button>
-        <span class="import-hint">Satu baris per unit yang dites; baris baru otomatis terisi dari target spec model ini. Submit akan memperbarui data model ini (tidak per tanggal).</span>
+        <span class="import-hint">One row per tested unit; new rows are pre-filled from this model's target spec. Submit updates this model's data (not per date).</span>
     </div>
 
     <div class="table-wrap">
@@ -137,7 +137,7 @@ $export_route = 'fopump_test_list.php'; $export_dept = (int)$department['id']; r
                 </tr>
             </thead>
             <tbody id="fopump-test-tbody">
-                <tr><td colspan="5" class="empty">Memuat data…</td></tr>
+                <tr><td colspan="5" class="empty">Loading data…</td></tr>
             </tbody>
         </table>
     </div>

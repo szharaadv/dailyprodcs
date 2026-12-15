@@ -67,7 +67,7 @@ if (current_user() !== null) {
                 <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
                 </button>
-                <a href="<?= $base_url ?>index.php" class="home-btn" title="Home — semua department" aria-label="Home">
+                <a href="<?= $base_url ?>index.php" class="home-btn" title="Home — all departments" aria-label="Home">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>
                 </a>
                 <?php if (!empty($breadcrumb)):
@@ -130,7 +130,7 @@ if (current_user() !== null) {
                 if (!empty($me['id']) && function_exists('offday_reason')) {
                     $__odR = offday_reason(get_db(), (int)$me['id'], offday_today());
                     if ($__odR): ?>
-                <div class="topbar-offday" title="<?= htmlspecialchars((offday_is_simulated() ? 'SIMULASI — ' : '') . 'Keterangan masuk kerja ' . tanggal_hari_id(offday_today()) . ': ' . $__odR['jenis_label'] . ($__odR['keterangan'] ? ' — ' . $__odR['keterangan'] : '')) ?>"><b><?= date('N', strtotime(offday_today())) == 6 ? 'Sabtu' : 'Minggu' ?></b><?= htmlspecialchars($__odR['jenis_label']) ?></div>
+                <div class="topbar-offday" title="<?= htmlspecialchars((offday_is_simulated() ? 'SIMULATION — ' : '') . 'Weekend work reason, ' . tanggal_hari_id(offday_today()) . ': ' . $__odR['jenis_label'] . ($__odR['keterangan'] ? ' — ' . $__odR['keterangan'] : '')) ?>"><b><?= date('N', strtotime(offday_today())) == 6 ? 'Saturday' : 'Sunday' ?></b><?= htmlspecialchars($__odR['jenis_label']) ?></div>
                 <?php endif; } ?>
                 <?php if (!empty($me)): ?>
                 <div class="topbar-user">

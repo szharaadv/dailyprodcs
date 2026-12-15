@@ -31,7 +31,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='painting_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section Painting tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Painting section not found.'); }
 $department_id = (int)$section['department_id'];
 
 // "Kembali" target: prefer the ?back= page the export was launched from (so a
@@ -171,12 +171,12 @@ $total = count($records);
 </head>
 <body>
 <div class="toolbar">
-    <a class="btn btn-back" href="<?= $e($backHref) ?>">&larr; Kembali</a>
-    <button class="btn btn-print" onclick="window.print()">&#128424; Cetak / Simpan PDF — <?= $e($periodLabel) ?> (<?= (int)$total ?> check)</button>
+    <a class="btn btn-back" href="<?= $e($backHref) ?>">&larr; Back</a>
+    <button class="btn btn-print" onclick="window.print()">&#128424; Print / Save PDF — <?= $e($periodLabel) ?> (<?= (int)$total ?> check)</button>
 </div>
 
 <?php if (!$records): ?>
-    <div class="page"><div class="empty">Tidak ada data Painting untuk <?= $e($periodLabel) ?>.</div></div>
+    <div class="page"><div class="empty">No Painting data for <?= $e($periodLabel) ?>.</div></div>
 <?php endif; ?>
 
 <?php $pageNo = 0; foreach ($records as $h): $pageNo++;
@@ -212,7 +212,7 @@ $total = count($records);
         <tr><td class="dl">Revisi</td><td class="dv"><?= $e($doc_rev) ?></td></tr>
         <tr>
             <td colspan="3" rowspan="2" class="month"><?= strtoupper($e($periodLabel)) ?></td>
-            <td class="dl">Tgl</td><td class="dv"><?= $e($doc_date) ?></td>
+            <td class="dl">Date</td><td class="dv"><?= $e($doc_date) ?></td>
         </tr>
         <tr><td class="dl">Halaman</td><td class="dv"><?= $pageNo ?> / <?= (int)$total ?></td></tr>
     </table>
@@ -220,9 +220,9 @@ $total = count($records);
     <div class="banner">
         Checked by: <?= $e($h['checker'] ?? '-') ?> &nbsp;|&nbsp;
         Condition: <?= $e($h['condition_name']) ?> &nbsp;|&nbsp;
-        Jam: <?= $e(substr((string)$h['jam'], 0, 5)) ?> &nbsp;|&nbsp;
+        Time: <?= $e(substr((string)$h['jam'], 0, 5)) ?> &nbsp;|&nbsp;
         Shift: <?= $e($h['shift_name'] ?? '-') ?> &nbsp;|&nbsp;
-        Tanggal: <?= $e($h['tanggal']) ?>
+        Date: <?= $e($h['tanggal']) ?>
     </div>
 
     <table class="data">
@@ -234,7 +234,7 @@ $total = count($records);
             </tr>
         </thead>
         <tbody>
-            <?= $items ? $body : '<tr><td colspan="7" class="c">Tidak ada item.</td></tr>' ?>
+            <?= $items ? $body : '<tr><td colspan="7" class="c">No items.</td></tr>' ?>
         </tbody>
     </table>
     <div class="summary">Summary: <?= $n ?> item &mdash; Checked: <?= $n ?> &nbsp; OK: <?= $ok ?> &nbsp; NG: <?= $ng ?></div>

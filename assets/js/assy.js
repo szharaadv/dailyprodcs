@@ -11,7 +11,7 @@ const reviseItemIds = (typeof REVISE_ITEM_IDS !== 'undefined' ? REVISE_ITEM_IDS 
 const removedIds = new Set();
 const colspan = reviseMode ? 7 : 6;
 const removeCell = (id) => reviseMode
-    ? `<td class="assy-remove-cell"><button type="button" class="assy-remove-btn" data-remove-id="${id}" title="Hapus item">&times;</button></td>`
+    ? `<td class="assy-remove-cell"><button type="button" class="assy-remove-btn" data-remove-id="${id}" title="Remove item">&times;</button></td>`
     : '';
 
 function renderRows(items) {
@@ -62,12 +62,12 @@ if (reviseMode) {
             removedIds.delete(id);
             tr.classList.remove('assy-row-removed');
             btn.innerHTML = '&times;';
-            btn.title = 'Hapus item';
+            btn.title = 'Remove item';
         } else {
             removedIds.add(id);
             tr.classList.add('assy-row-removed');
             btn.innerHTML = '&#8635;';
-            btn.title = 'Batal hapus';
+            btn.title = 'Undo remove';
         }
     });
 }
@@ -121,7 +121,7 @@ function escapeHtml(str) {
 }
 
 async function loadItems() {
-    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">Memuat data…</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">Loading data…</td></tr>`;
     const modelId = modelResolver.getValue();
     if (!modelId) {
         tbody.innerHTML = `<tr><td colspan="${colspan}" class="empty">No models set up for this department yet.</td></tr>`;
@@ -212,10 +212,10 @@ async function saveChecksheet(status, silent = false) {
     if (status === 'draft') {
         currentDraftId = data.header_id;
         if (silent) return true;
-        alert('Tersimpan sebagai draft. Bisa dilanjutkan nanti dari menu My Drafts.');
+        alert('Saved as draft. You can continue later from My Drafts.');
     } else {
         if (window.stopAutosaveDraft) stopAutosaveDraft();
-        alert(reviseMode ? 'Revisi tersimpan.' : 'Checksheet submitted successfully.');
+        alert(reviseMode ? 'Revision saved.' : 'Checksheet submitted successfully.');
         window.location.href = reviseMode ? 'assy_engine_revision.php' : 'view_assy_checksheets.php';
     }
 }
@@ -223,7 +223,7 @@ async function saveChecksheet(status, silent = false) {
 document.getElementById('btn-draft')?.addEventListener('click', () => saveChecksheet('draft'));
 document.getElementById('btn-submit').addEventListener('click', () => {
     if (window.checksheetComplete && !checksheetComplete()) return;
-    if (reviseMode && !confirm('Simpan revisi? Item yang ditandai × akan dihapus dari checksheet.')) return;
+    if (reviseMode && !confirm('Save the revision? Items marked × will be removed from the checksheet.')) return;
     if (window.stopAutosaveDraft) stopAutosaveDraft(); // no draft save may race the submit
     saveChecksheet('submitted');
 });
@@ -254,8 +254,8 @@ function updateProgress() {
     const filled = inputs.filter((el) => el.value.trim() !== '').length;
     const ng = inputs.filter((el) => el.classList.contains('val-ng')).length;
     label.innerHTML = total
-        ? `${filled} dari ${total} item terisi` + (ng ? ` · <span class="progress-ng">${ng} NG</span>` : '')
-        : 'Tidak ada item untuk diisi';
+        ? `${filled} of ${total} items filled` + (ng ? ` · <span class="progress-ng">${ng} NG</span>` : '')
+        : 'No items to fill';
     bar.style.width = total ? `${Math.round((filled / total) * 100)}%` : '0%';
     bar.classList.toggle('is-done', total > 0 && filled === total);
 }

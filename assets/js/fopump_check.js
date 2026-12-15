@@ -31,11 +31,11 @@ function nextRole(h) {
 
 /** Overall status label + css class. */
 function overallStatus(h) {
-    if (!h) return { label: 'Belum diisi', cls: 'empty' };
-    if (h.supervisor_at) return { label: 'Selesai', cls: 'done' };
-    if (h.foreman_at) return { label: 'Menunggu Supervisor', cls: 'waiting' };
-    if (h.checker_at) return { label: 'Menunggu Foreman', cls: 'waiting' };
-    return { label: 'Belum diisi', cls: 'empty' };
+    if (!h) return { label: 'Not filled', cls: 'empty' };
+    if (h.supervisor_at) return { label: 'Done', cls: 'done' };
+    if (h.foreman_at) return { label: 'Waiting for Supervisor', cls: 'waiting' };
+    if (h.checker_at) return { label: 'Waiting for Foreman', cls: 'waiting' };
+    return { label: 'Not filled', cls: 'empty' };
 }
 
 // Build the sign-off stepper: Checker → Foreman → Supervisor, each showing the
@@ -56,10 +56,10 @@ function renderSignoff(header) {
             body = `<div class="signoff-name">${esc(s.name || '—')}</div><div class="signoff-time">${esc(fmtSignTime(s.at))}</div>`;
         } else if (CURRENT_USER.role === s.role) {
             cls += ' you';
-            body = `<div class="signoff-hint">Giliran Anda — isi saat Submit</div>`;
+            body = `<div class="signoff-hint">Your turn — signed when you Submit</div>`;
         } else {
             if (nr === s.role) cls += ' next';
-            body = `<div class="signoff-name" style="color:#9aa1ab;">belum</div>`;
+            body = `<div class="signoff-name" style="color:#9aa1ab;">pending</div>`;
         }
         return `<div class="${cls}"><span class="signoff-dot">${dot}</span><div class="signoff-role">${esc(s.label)}</div>${body}</div>`;
     }).join('');
@@ -177,7 +177,7 @@ document.getElementById('btn-add-sample').addEventListener('click', () => {
 });
 
 async function loadItems() {
-    tbody.innerHTML = '<tr><td colspan="2" class="empty">Memuat data…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="2" class="empty">Loading data…</td></tr>';
     const modelId = modelEl.value;
     currentHeaderId = null;
     samples = [];
@@ -220,13 +220,13 @@ async function loadItems() {
 
     // Clear, trace-friendly status line: where this record stands now.
     if (!header) {
-        statusLabel.textContent = 'Record baru untuk model ini.';
+        statusLabel.textContent = 'New record for this model.';
     } else if (header.status === 'draft') {
-        statusLabel.textContent = 'Masih draft untuk model ini.';
+        statusLabel.textContent = 'Still a draft for this model.';
     } else {
         const nr = nextRole(header);
         const nrLabel = { checker: 'Checker', foreman: 'Foreman', supervisor: 'Supervisor' }[nr];
-        statusLabel.textContent = nr ? ('Sudah disubmit — menunggu tanda tangan ' + nrLabel + '.') : 'Sign-off lengkap. Selesai ✓';
+        statusLabel.textContent = nr ? ('Submitted — waiting for ' + nrLabel + ' signature.') : 'Sign-off complete. Done ✓';
     }
 }
 
@@ -253,7 +253,7 @@ function buildPayload(status) {
 }
 
 async function saveChecksheet(status, silent = false) {
-    if (!silent) statusLabel.textContent = 'Menyimpan…';
+    if (!silent) statusLabel.textContent = 'Saving…';
     const payload = buildPayload(status);
 
     const res = await fetch('ajax/save_fopump_check.php', {
@@ -274,8 +274,8 @@ async function saveChecksheet(status, silent = false) {
     currentHeaderId = data.header_id;
     if (silent) return true; // autosave: don't alert or reload (would wipe in-progress edits)
     alert(status === 'draft'
-        ? 'Tersimpan sebagai draft.'
-        : 'Tersimpan. Tanda tangan Anda tercatat — lihat progres sign-off di atas.');
+        ? 'Saved as draft.'
+        : 'Saved. Your signature is recorded — see the sign-off progress above.');
     // Reload so the sign-off stepper shows your just-saved signature + time.
     loadItems();
 }

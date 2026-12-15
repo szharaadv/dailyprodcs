@@ -20,12 +20,12 @@ $ids  = array_values(array_filter(array_unique(array_map('intval', (array)($inpu
 $role = user_signoff_role(); // checker | foreman | supervisor | admin | null
 if (!in_array($role, ['foreman', 'supervisor', 'admin'], true)) {
     http_response_code(403);
-    echo json_encode(['error' => 'Peran Anda tidak bisa menandatangani.']);
+    echo json_encode(['error' => 'Your role cannot sign.']);
     exit;
 }
 if ($type === '' || !$ids) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 

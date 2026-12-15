@@ -136,7 +136,7 @@ $export_route = 'fopump_list.php'; $export_dept = $department_id; $export_period
         </div>
         <span class="cs-status cs-status-submitted">Submitted</span>
         <?php $dayUrl = cs_daily_export_url($pdo, 'fopump_list.php', (int)$department_id, $row['tanggal'], 'view_fopump_checksheets.php' . ($backQuery !== '' ? '?' . $backQuery : '')); ?>
-        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export PDF harian tanggal ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
+        <?php if ($dayUrl): ?><a class="cs-day-export" href="<?= htmlspecialchars($dayUrl) ?>" target="_blank" title="Export daily PDF for this date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Export Harian</span></a><?php endif; ?>
         <?php if (is_admin()): ?>
             <a class="cs-view-btn-sm" href="fopump_list.php?edit_id=<?= $row['id'] ?>">Edit</a>
         <?php else: ?>

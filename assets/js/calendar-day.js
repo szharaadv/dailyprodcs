@@ -27,11 +27,11 @@ function getDayInfo(day, month, year, holidays, todayStr) {
         // Plain Saturday/Sunday: may be filled (after the department records a
         // reason — the server asks for it), but never counts as a missed day.
         info = (dow === 0 || dow === 6)
-            ? { cls: 'cal-day-weekend', title: 'Sabtu/Minggu — boleh diisi dengan keterangan (lembur, dll.)', blocked: false, offday: true }
+            ? { cls: 'cal-day-weekend', title: 'Saturday/Sunday — can be filled after giving a reason (overtime, etc.)', blocked: false, offday: true }
             : { cls: '', title: '', blocked: false };
     }
     if (todayStr && dateStr !== todayStr && !info.blocked) {
-        info = { ...info, blocked: true, title: info.title || (dateStr < todayStr ? 'Terkunci — tanggal sudah lewat' : 'Belum bisa diisi sebelum harinya') };
+        info = { ...info, blocked: true, title: info.title || (dateStr < todayStr ? 'Locked — this date has passed' : 'Cannot be filled before the day') };
     }
     return info;
 }
@@ -87,7 +87,7 @@ async function fetchHolidays(year) {
 function withExemptDays(holidays, exempt) {
     const out = { ...(holidays || {}) };
     for (const [ds, reason] of Object.entries(exempt || {})) {
-        out[ds] = { is_workday: 0, label: `Tidak ada pengerjaan — ${reason}`, exempt: true };
+        out[ds] = { is_workday: 0, label: `No production — ${reason}`, exempt: true };
     }
     return out;
 }
@@ -113,10 +113,10 @@ function exemptDayDecor(day, month, year, exempt, isMissed, opts) {
         + ` data-department-id="${esc(opts.departmentId)}" data-ref-id="${esc(opts.refId ?? 0)}"`
         + ` data-date="${ds}" data-label="${esc(opts.label || '')}" title="${esc(title)}">${label}</button>`;
     if (isExempt) {
-        return { cls: 'cal-day-exempt', html: sa ? btn('undo js-exempt-remove', 'Batalkan — hitung lagi sebagai missing', '&#8635;') : '' };
+        return { cls: 'cal-day-exempt', html: sa ? btn('undo js-exempt-remove', 'Undo — count as missing again', '&#8635;') : '' };
     }
     if (sa && isMissed) {
-        return { cls: null, html: btn('js-exempt-add', 'Tandai tidak ada pengerjaan (tidak dihitung missed)', '&times;') };
+        return { cls: null, html: btn('js-exempt-add', 'Mark as no production (not counted as missed)', '&times;') };
     }
     return { cls: null, html: '' };
 }

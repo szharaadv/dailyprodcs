@@ -103,13 +103,13 @@ function export_build_painting(PDO $pdo, array $section, int $month, int $year):
                 . '</td><td class="b center">-</td></tr>';
         }
         $blocks .= _x_banner($cols, 'Checker: ' . _x_e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; Condition: ' . _x_e($h['scope'])
-                . ' &nbsp;|&nbsp; Tanggal Cek: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
-            . _x_head(['No', 'Unit', 'Part yang Dicek', 'Action', 'Result', 'Keterangan', 'Diedit'])
-            . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada item.</td></tr>')
+                . ' &nbsp;|&nbsp; Check Date: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
+            . _x_head(['No', 'Unit', 'Part Checked', 'Action', 'Result', 'Remarks', 'Edited'])
+            . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">No items.</td></tr>')
             . _x_summary($cols, 'Summary: ' . $n . ' item &mdash; Checked: ' . $n . '&nbsp; OK: ' . $ok . '&nbsp; NG: ' . $ng)
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -117,7 +117,7 @@ function export_build_assy(PDO $pdo, array $section, int $month, int $year): arr
 {
     $cols = 7;
     $hq = $pdo->prepare(
-        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, m.name AS model_name, ck.name AS checker
+        "SELECT h.id, h.tanggal, h.created_at, h.no_engine, h.no_cyl_block, h.mark_crank_shaft, h.mark_conrod, h.mark_fo_pump, h.detail_model, m.name AS model_name, ck.name AS checker
          FROM t_assy_header h JOIN m_assy_model m ON m.id=h.model_id
          LEFT JOIN m_user ck ON ck.id=h.checker_id
          WHERE h.department_id=? AND h.status='submitted' AND MONTH(h.tanggal)=? AND YEAR(h.tanggal)=?
@@ -135,6 +135,8 @@ function export_build_assy(PDO $pdo, array $section, int $month, int $year): arr
         $items = $dq->fetchAll();
         $ok = 0; $ng = 0; $n = 0; $body = '';
         foreach ($items as $it) {
+            // No actual result ("-") = not checked on this engine: leave it out.
+            if (trim((string)($it['actual_result'] ?? '')) === '' || trim((string)$it['actual_result']) === '-') continue;
             $n++;
             $act = is_numeric(str_replace(',', '.', (string)$it['actual_result'])) ? (float)str_replace(',', '.', (string)$it['actual_result']) : null;
             $mn = is_numeric((string)$it['standard_min']) ? (float)$it['standard_min'] : null;
@@ -147,15 +149,20 @@ function export_build_assy(PDO $pdo, array $section, int $month, int $year): arr
                 . '</td><td class="b center ' . ($isng ? 'ng' : 'ok') . '">' . _x_e(($it['actual_result'] ?? '') !== '' ? $it['actual_result'] : '-')
                 . '</td><td class="b center">' . _x_e($it['consumable_item'] ?: '-') . '</td><td class="b center">-</td></tr>';
         }
-        $eng = $h['no_engine'] ? ' · Eng ' . $h['no_engine'] : '';
-        $blocks .= _x_banner($cols, 'Checker: ' . _x_e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; Model: ' . _x_e($h['model_name'] . $eng)
-                . ' &nbsp;|&nbsp; Tanggal Cek: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
+        // Every field of the Torque header, same as the View page and the PDF.
+        $hv = fn($k) => _x_e(($h[$k] ?? '') !== '' ? $h[$k] : '-');
+        $blocks .= _x_banner($cols, 'Date: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Model: ' . $hv('model_name')
+                . ' &nbsp;|&nbsp; Detail Model: ' . $hv('detail_model') . ' &nbsp;|&nbsp; Checker: ' . $hv('checker')
+                . ' &nbsp;|&nbsp; Submitted: ' . $hv('created_at'))
+            . _x_banner($cols, 'No Engine: ' . $hv('no_engine') . ' &nbsp;|&nbsp; No Cyl Block: ' . $hv('no_cyl_block')
+                . ' &nbsp;|&nbsp; Mark Crank Shaft: ' . $hv('mark_crank_shaft') . ' &nbsp;|&nbsp; Mark Con-rod: ' . $hv('mark_conrod')
+                . ' &nbsp;|&nbsp; Mark FO Pump: ' . $hv('mark_fo_pump'))
             . _x_head(['No', 'Model', 'Checking Item', 'Standard', 'Actual', 'Consumable', 'Diedit'])
-            . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada item.</td></tr>')
+            . ($n ? $body : '<tr><td colspan="' . $cols . '" class="b center">No filled items.</td></tr>')
             . _x_summary($cols, 'Summary: ' . $n . ' item &mdash; Checked: ' . $n . '&nbsp; OK: ' . $ok . '&nbsp; NG: ' . $ng)
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -187,14 +194,14 @@ function export_build_fopump(PDO $pdo, array $section, int $month, int $year): a
                 . '<td class="b">' . _x_e($l['assembly_model']) . '</td><td class="b center">' . _x_e($l['assembly_qty']) . '</td>'
                 . '<td class="b">' . _x_e($l['export_model']) . '</td><td class="b center">' . _x_e($l['export_qty']) . '</td></tr>';
         }
-        $blocks .= _x_banner($cols, 'Operator: ' . _x_e($h['operator'] ?? '-') . ' &nbsp;|&nbsp; Tanggal: ' . _x_e($h['tanggal'])
+        $blocks .= _x_banner($cols, 'Operator: ' . _x_e($h['operator'] ?? '-') . ' &nbsp;|&nbsp; Date: ' . _x_e($h['tanggal'])
                 . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
             . _x_head(['No', 'Production Model', 'Qty', 'Assembly Model', 'Qty', 'Export Model', 'Qty'])
-            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada baris.</td></tr>')
+            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">No rows.</td></tr>')
             . _x_summary($cols, 'Total &mdash; Production: ' . $tp . '&nbsp; Assembly: ' . $ta . '&nbsp; Export: ' . $tx)
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -240,12 +247,12 @@ function export_build_painting_prod(PDO $pdo, array $section, int $month, int $y
         $blocks .= _x_banner($cols, 'Worker: ' . _x_e($h['pekerja'] ?? '-') . ' &nbsp;|&nbsp; Shift: ' . _x_e($h['shift_label'] ?? '-')
                 . ' &nbsp;|&nbsp; Date: ' . _x_e($h['tanggal']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
             . _x_head(['NO', 'MODEL', 'CB', 'FOT', 'FW', 'PART', 'OTHERS', 'REMARKS'])
-            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada baris.</td></tr>')
+            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">No rows.</td></tr>')
             . _x_summary($cols, 'Total &mdash; CB: ' . $tcb . '&nbsp; FOT: ' . $tfot . '&nbsp; FW: ' . $tfw
                 . '&nbsp; PART: ' . $tpart . '&nbsp; OTHERS: ' . $tothers)
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -275,10 +282,10 @@ function export_build_fopump_test(PDO $pdo, array $section, int $month, int $yea
         $blocks .= _x_banner($cols, 'Checker: ' . _x_e($h['checker'] ?? '-') . ' &nbsp;|&nbsp; Model: ' . _x_e($h['model_name'])
                 . ' &nbsp;|&nbsp; Destination: ' . _x_e($h['destination']) . ' &nbsp;|&nbsp; Submitted: ' . _x_e($h['created_at']))
             . _x_head(['No', 'Model', 'RPM', 'CC/sec', 'Shim'])
-            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada baris.</td></tr>')
+            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">No rows.</td></tr>')
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Belum ada data.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data yet.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -302,12 +309,12 @@ function export_build_fopump_reject(PDO $pdo, array $section, int $month, int $y
             $body .= '<tr><td class="b center">' . (int)$l['line_no'] . '</td><td class="b">' . _x_e($l['model'])
                 . '</td><td class="b center">' . _x_e($l['quantity']) . '</td><td class="b">' . _x_e($l['remarks']) . '</td></tr>';
         }
-        $blocks = _x_banner($cols, 'Reject Bulan Ini' . ($h['target'] !== null ? ' &nbsp;|&nbsp; Target: ' . _x_e($h['target']) : ''))
+        $blocks = _x_banner($cols, 'Reject This Month' . ($h['target'] !== null ? ' &nbsp;|&nbsp; Target: ' . _x_e($h['target']) : ''))
             . _x_head(['No', 'Model', 'Quantity', 'Remarks'])
-            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data reject.</td></tr>')
+            . ($lines ? $body : '<tr><td colspan="' . $cols . '" class="b center">No reject data.</td></tr>')
             . _x_summary($cols, 'Total Reject: ' . $tot);
     } else {
-        $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+        $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     }
     return ['cols' => $cols, 'blocks' => $blocks];
 }
@@ -330,11 +337,11 @@ function export_build_washing(PDO $pdo, array $section, int $month, int $year): 
                 . '</td><td class="b center">' . _x_e($r['temperatur_air']) . '</td><td class="b center">' . _x_e($r['penambahan_gildaon'])
                 . '</td><td class="b center">' . _x_e($r['total_acid']) . '</td><td class="b center">-</td></tr>';
         }
-        $blocks = _x_banner($cols, 'Washing Machine — Bulan Ini')
-            . _x_head(['Tgl', 'Ganti Air', 'Temperatur Air', 'Penambahan Gildaon', 'Total Acid', 'Diedit'])
-            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">Belum ada isian bulan ini.</td></tr>');
+        $blocks = _x_banner($cols, 'Washing Machine — This Month')
+            . _x_head(['Date', 'Water Change', 'Water Temperature', 'Gildaon Added', 'Total Acid', 'Edited'])
+            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">No entries this month yet.</td></tr>');
     } else {
-        $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+        $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     }
     return ['cols' => $cols, 'blocks' => $blocks];
 }
@@ -367,10 +374,10 @@ function export_build_3s3t(PDO $pdo, array $section, int $month, int $year): arr
         }
         $blocks .= _x_banner($cols, 'Checksheet 3S-3T &nbsp;|&nbsp; Department: ' . _x_e($h['line']))
             . _x_head(['No', 'Category', 'Item Pemeriksaan', 'W1', 'W2', 'W3', 'W4', 'W5', 'Remarks'])
-            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">Belum ada isian.</td></tr>')
+            . ($rows ? $body : '<tr><td colspan="' . $cols . '" class="b center">No entries yet.</td></tr>')
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $cols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -386,7 +393,7 @@ function _x_day_matrix(int $daysInMonth, string $bannerText, string $itemColLabe
     for ($d = 1; $d <= $daysInMonth; $d++) $labels[] = (string)$d;
     $blocks = _x_banner($cols, $bannerText) . _x_head($labels);
     if (!$itemRows) {
-        $blocks .= '<tr><td colspan="' . $cols . '" class="b center">Belum ada item.</td></tr>';
+        $blocks .= '<tr><td colspan="' . $cols . '" class="b center">No items yet.</td></tr>';
         return ['cols' => $cols, 'blocks' => $blocks];
     }
     $n = 0;
@@ -428,7 +435,7 @@ function export_build_jig(PDO $pdo, array $section, int $month, int $year): arra
         $blocks .= $res['blocks'] . _x_spacer($res['cols']);
         $cols = $res['cols'];
     }
-    if ($blocks === '') $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada jig.</td></tr>';
+    if ($blocks === '') $blocks = '<tr><td colspan="' . $cols . '" class="b center">No jigs.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -451,12 +458,12 @@ function export_build_bakeoven(PDO $pdo, array $section, int $month, int $year):
             $dq->execute([$hid]);
             foreach ($dq->fetchAll() as $d) $vals[$d['time_id'] . '-' . (int)$d['day']] = $d['actual_temp'];
         }
-        $res = _x_day_matrix($days, 'Bake Oven: ' . _x_e($ov['name']), 'Waktu Cek', $itemRows,
+        $res = _x_day_matrix($days, 'Bake Oven: ' . _x_e($ov['name']), 'Check Time', $itemRows,
             fn($id, $day) => $vals[$id . '-' . $day] ?? '');
         $blocks .= $res['blocks'] . _x_spacer($res['cols']);
         $cols = $res['cols'];
     }
-    if ($blocks === '') $blocks = '<tr><td colspan="' . $cols . '" class="b center">Tidak ada oven.</td></tr>';
+    if ($blocks === '') $blocks = '<tr><td colspan="' . $cols . '" class="b center">No ovens.</td></tr>';
     return ['cols' => $cols, 'blocks' => $blocks];
 }
 
@@ -475,7 +482,7 @@ function export_build_paint_viscosity(PDO $pdo, array $section, int $month, int 
         $dq->execute([$hid]);
         foreach ($dq->fetchAll() as $d) $vals[$d['item_id'] . '-' . (int)$d['day']] = $d['actual_result'];
     }
-    return _x_day_matrix($days, 'Paint Viscosity — Bulan Ini', 'Process / Product', $itemRows,
+    return _x_day_matrix($days, 'Paint Viscosity — This Month', 'Process / Product', $itemRows,
         fn($id, $day) => $vals[$id . '-' . $day] ?? '');
 }
 
@@ -499,7 +506,7 @@ function fopump_check_banner(array $h, callable $e): string
         . (!empty($h['fop_code']) ? $sep . 'FOP Code: ' . $e($h['fop_code']) : '')
         . (!empty($h['part_no']) ? $sep . 'Part No: ' . $e($h['part_no']) : '')
         . $sep . 'Checker: ' . $e($h['checker'] ?? '-')
-        . $sep . 'Tanggal: ' . $e(date('d/m/Y', strtotime($h['tanggal'])))
+        . $sep . 'Date: ' . $e(date('d/m/Y', strtotime($h['tanggal'])))
         . (!empty($h['prod_date_code']) ? $sep . 'Prod. Date Code: ' . $e($h['prod_date_code']) : '');
 }
 
@@ -511,7 +518,7 @@ function fopump_check_banner_grid(array $h, callable $e): string
         'FOP Code'        => $h['fop_code'] ?? '',
         'Part No'         => $h['part_no'] ?? '',
         'Prod. Date Code' => $h['prod_date_code'] ?? '',
-        'Tanggal'         => !empty($h['tanggal']) ? date('d/m/Y', strtotime($h['tanggal'])) : '',
+        'Date'            => !empty($h['tanggal']) ? date('d/m/Y', strtotime($h['tanggal'])) : '',
         'Checker'         => $h['checker'] ?? '',
     ];
     $out = '<div class="banner banner-grid">';
@@ -561,9 +568,9 @@ function export_build_fopump_check(PDO $pdo, array $section, int $month, int $ye
         }
         $blocks .= _x_banner($cols, fopump_check_banner($h, '_x_e'))
             . _x_head($labels)
-            . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">Tidak ada item.</td></tr>')
+            . ($items ? $body : '<tr><td colspan="' . $cols . '" class="b center">No items.</td></tr>')
             . _x_spacer($cols);
     }
-    if (!$headers) $blocks = '<tr><td colspan="' . $maxCols . '" class="b center">Tidak ada data untuk bulan ini.</td></tr>';
+    if (!$headers) $blocks = '<tr><td colspan="' . $maxCols . '" class="b center">No data for this month.</td></tr>';
     return ['cols' => $maxCols, 'blocks' => $blocks];
 }

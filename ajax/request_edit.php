@@ -23,7 +23,7 @@ $reason       = trim((string)($input['reason'] ?? ''));
 
 if (!in_array($type, $allowedTypes, true) || !$requested_by || $reason === '') {
     http_response_code(400);
-    echo json_encode(['error' => 'Pilih nama kamu dan isi alasan edit-nya.']);
+    echo json_encode(['error' => 'Choose your name and enter the reason for the edit.']);
     exit;
 }
 
@@ -37,7 +37,7 @@ if ($mode === 'fill') {
     $validDate = $dt && $dt->format('Y-m-d') === $target_date;
     if (!$validDate || !$department_id || $target_date >= date('Y-m-d')) {
         http_response_code(400);
-        echo json_encode(['error' => 'Tanggal yang diminta tidak valid.']);
+        echo json_encode(['error' => 'The requested date is not valid.']);
         exit;
     }
 
@@ -53,7 +53,7 @@ if ($mode === 'fill') {
     $stmt->execute($dupParams);
     if ($stmt->fetchColumn()) {
         http_response_code(409);
-        echo json_encode(['error' => 'Sudah ada request untuk tanggal ini yang masih aktif.']);
+        echo json_encode(['error' => 'There is already an active request for this date.']);
         exit;
     }
 
@@ -68,7 +68,7 @@ if ($mode === 'fill') {
     $header_id = (int)($input['header_id'] ?? 0);
     if (!$header_id) {
         http_response_code(400);
-        echo json_encode(['error' => 'Data tidak lengkap.']);
+        echo json_encode(['error' => 'Incomplete data.']);
         exit;
     }
 
@@ -81,7 +81,7 @@ if ($mode === 'fill') {
     $stmt->execute([$type, $header_id]);
     if ($stmt->fetchColumn()) {
         http_response_code(409);
-        echo json_encode(['error' => 'Sudah ada request edit yang masih aktif untuk data ini.']);
+        echo json_encode(['error' => 'There is already an active edit request for this record.']);
         exit;
     }
 
@@ -101,23 +101,23 @@ try {
     $requesterName = (string)($stmt->fetchColumn() ?: ('User #' . $requested_by));
 
     $typeLabel = $typeLabels[$type] ?? $type;
-    $kindText  = $mode === 'fill' ? 'Isi tanggal terlewat' : 'Edit record';
+    $kindText  = $mode === 'fill' ? 'Fill a missed date' : 'Edit record';
     $recordText = $mode === 'fill'
-        ? ('Tanggal ' . ($input['target_date'] ?? '?') . ($label ? ' — ' . $label : ''))
+        ? ('Date ' . ($input['target_date'] ?? '?') . ($label ? ' — ' . $label : ''))
         : ($label ?: ('#' . ($input['header_id'] ?? '')));
 
     $subject = "[Checksheet] Request $kindText — $typeLabel";
     $safe = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-    $html = "<p>Ada request baru menunggu persetujuan.</p>"
+    $html = "<p>A new request is waiting for approval.</p>"
         . "<table cellpadding='6' style='border-collapse:collapse'>"
         . "<tr><td><b>Jenis</b></td><td>{$safe($kindText)}</td></tr>"
         . "<tr><td><b>Checksheet</b></td><td>{$safe($typeLabel)}</td></tr>"
         . "<tr><td><b>Detail</b></td><td>{$safe($recordText)}</td></tr>"
-        . "<tr><td><b>Diminta oleh</b></td><td>{$safe($requesterName)}</td></tr>"
-        . "<tr><td><b>Alasan</b></td><td>{$safe($reason)}</td></tr>"
+        . "<tr><td><b>Requested by</b></td><td>{$safe($requesterName)}</td></tr>"
+        . "<tr><td><b>Reason</b></td><td>{$safe($reason)}</td></tr>"
         . "</table>"
-        . "<p>Buka halaman <b>Management &raquo; Edit Requests</b> untuk approve/deny.</p>";
-    $text = "Request $kindText\nChecksheet: $typeLabel\nDetail: $recordText\nDiminta oleh: $requesterName\nAlasan: $reason";
+        . "<p>Open <b>Management &raquo; Edit Requests</b> to approve/deny.</p>";
+    $text = "Request $kindText\nChecksheet: $typeLabel\nDetail: $recordText\nRequested by: $requesterName\nReason: $reason";
 
     send_admin_notification($subject, $html, $text);
 } catch (Throwable $e) {

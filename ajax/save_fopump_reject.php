@@ -29,7 +29,7 @@ $lines         = $input['lines'] ?? [];
 
 if (!$department_id || $month < 1 || $month > 12 || !$year) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 
@@ -54,7 +54,7 @@ try {
         if ($stmt->rowCount() === 0) {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Checksheet ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This checksheet has been submitted and can no longer be changed.']);
             exit;
         }
         $pdo->prepare('DELETE FROM t_fopump_reject_line WHERE header_id = ?')->execute([$header_id]);
@@ -69,7 +69,7 @@ try {
         if ($existing && $existing['status'] === 'submitted') {
             $pdo->rollBack();
             http_response_code(409);
-            echo json_encode(['error' => 'Laporan reject bulan ini sudah disubmit dan tidak bisa diubah lagi.']);
+            echo json_encode(['error' => 'This month\'s reject report has been submitted and can no longer be changed.']);
             exit;
         }
 

@@ -31,7 +31,7 @@ function missing_exempt_day_map(PDO $pdo, string $scope, int $deptId, int $month
     if ($deptId <= 0 || $month < 1 || $month > 12 || $year <= 0) return $out;
     $first = sprintf('%04d-%02d-01', $year, $month);
     foreach (missing_exempt_map($pdo, $scope, $deptId, $first, date('Y-m-t', strtotime($first)), $refId) as $r) {
-        $out->{$r['tanggal']} = $r['reason'];
+        $out->{$r['tanggal']} = missing_exempt_reason_label($r['reason']);
     }
     return $out;
 }
@@ -77,8 +77,8 @@ function missing_exempt_button(string $scope, int $deptId, int $refId, string $d
         . ' data-scope="' . $e($scope) . '" data-department-id="' . $deptId . '"'
         . ' data-ref-id="' . $refId . '" data-date="' . $e($date) . '"'
         . ' data-label="' . $e($label) . '"'
-        . ' title="Tandai ' . $e(date('d/m', strtotime($date))) . ' tidak ada pengerjaan (tidak dihitung missing)"'
-        . ' aria-label="Tandai tidak ada pengerjaan">&times;</button>';
+        . ' title="Mark ' . $e(date('d/m', strtotime($date))) . ' as no production (not counted as missing)"'
+        . ' aria-label="Mark as no production">&times;</button>';
 }
 
 /** Human label for each scope (admin list page). */
@@ -97,7 +97,15 @@ function missing_exempt_scope_labels(): array
 }
 
 /** Reason stored for dates pulled in automatically (= "belum dikonfirmasi"). */
-const MISSING_EXEMPT_UNCONFIRMED = 'Belum diisi — perlu konfirmasi dept';
+const MISSING_EXEMPT_UNCONFIRMED = 'Belum diisi — perlu konfirmasi dept'; // stored value — keep as is
+
+/** Display text for a stored reason (the placeholder above is shown in English). */
+function missing_exempt_reason_label(?string $reason): string
+{
+    if ($reason === MISSING_EXEMPT_UNCONFIRMED) return 'Not filled — needs dept confirmation';
+    if ($reason === 'Tidak ada pengerjaan') return 'No production';
+    return (string)$reason;
+}
 
 /**
  * Every missed working day $from..$to on every checksheet that has the

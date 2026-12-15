@@ -22,7 +22,7 @@ if ($section_id) {
 if (empty($section)) {
     $section = $pdo->query("SELECT * FROM m_checksheet_section WHERE route='sub_assembly_list.php' AND is_active=1 ORDER BY id LIMIT 1")->fetch();
 }
-if (!$section) { http_response_code(404); exit('Section tidak ditemukan.'); }
+if (!$section) { http_response_code(404); exit('Section not found.'); }
 $department_id = (int)$section['department_id'];
 
 $monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -67,8 +67,8 @@ foreach ($jigs as $jig) {
     }
     $signs = $hdr ? signoff_footer_recorded_html($pdo, 't_jigheader', [
         // No Checker on Sub Assembly: the Foreman makes the sheet.
-        ['col' => 'foreman_id',    'title' => 'Dibuat oleh',    'role' => 'Foreman'],
-        ['col' => 'supervisor_id', 'title' => 'Disetujui oleh', 'role' => 'Supervisor'],
+        ['col' => 'foreman_id',    'title' => 'Made by',       'role' => 'Foreman'],
+        ['col' => 'supervisor_id', 'title' => 'Approved by', 'role' => 'Supervisor'],
     ], (int)$hdr['id']) : '';
 
     if ($isDaily) {
@@ -80,9 +80,9 @@ foreach ($jigs as $jig) {
             $rowsHtml .= '<tr><td class="c">' . $n . '</td><td>' . $e($it['checking_item']) . '</td>'
                 . '<td class="' . $cls . '">' . $e($v !== '' ? $v : '-') . '</td></tr>';
         }
-        $body = '<div class="banner">Sub Assembly (Jig): ' . $e($jig['name']) . ' &nbsp;|&nbsp; Tanggal: ' . $e($date) . '</div>'
+        $body = '<div class="banner">Sub Assembly (Jig): ' . $e($jig['name']) . ' &nbsp;|&nbsp; Date: ' . $e($date) . '</div>'
             . '<table class="data"><thead><tr><th style="width:40px;">No</th><th>Checking Item</th><th style="width:120px;">Hasil</th></tr></thead><tbody>'
-            . ($items ? $rowsHtml : '<tr><td colspan="3" class="c">Belum ada checking item.</td></tr>')
+            . ($items ? $rowsHtml : '<tr><td colspan="3" class="c">No checking items yet.</td></tr>')
             . '</tbody></table>' . $signs;
     } else {
         $head = '<tr><th style="width:26px;">No</th><th style="width:150px;">Checking Item</th>';
@@ -101,7 +101,7 @@ foreach ($jigs as $jig) {
         }
         $body = '<div class="banner">Sub Assembly (Jig): ' . $e($jig['name']) . '</div>'
             . '<table class="grid"><thead>' . $head . '</thead><tbody>'
-            . ($items ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 2) . '" class="c">Belum ada checking item.</td></tr>')
+            . ($items ? $rowsHtml : '<tr><td colspan="' . ($daysInMonth + 2) . '" class="c">No checking items yet.</td></tr>')
             . '</tbody></table>' . $signs;
     }
     $pages[] = ['period' => $periodLabel, 'pageNo' => count($pages) + 1, 'total' => count($jigs), 'body' => $body];
@@ -115,6 +115,6 @@ pdf_render([
     'backHref'     => 'view_jig_checksheets.php',
     'toolbarLabel' => $periodLabel,
     'autoprint'    => ($_GET['print'] ?? '') === '1',
-    'emptyText'    => 'Tidak ada data Sub Assembly untuk ' . $periodLabel . '.',
+    'emptyText'    => 'No Sub Assembly data for ' . $periodLabel . '.',
     'pages'        => $pages,
 ]);

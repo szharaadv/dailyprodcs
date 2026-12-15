@@ -12,12 +12,12 @@ header('Content-Type: application/json');
 
 if (current_user() === null) {
     http_response_code(401);
-    echo json_encode(['error' => 'Sesi berakhir, silakan login lagi.']);
+    echo json_encode(['error' => 'Your session has ended, please sign in again.']);
     exit;
 }
 if (!is_superadmin()) {
     http_response_code(403);
-    echo json_encode(['error' => 'Hanya Super Admin yang bisa menandai tanggal tidak ada pengerjaan.']);
+    echo json_encode(['error' => 'Only a Super Admin can mark a date as no production.']);
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -39,13 +39,13 @@ if (!in_array($action, ['add', 'remove'], true)
     || !in_array($scope, missing_exempt_scopes(), true)
     || $deptId <= 0 || !$d || $d->format('Y-m-d') !== $tanggal) {
     http_response_code(400);
-    echo json_encode(['error' => 'Data tidak lengkap.']);
+    echo json_encode(['error' => 'Incomplete data.']);
     exit;
 }
 // Only a day that has already passed can be "missed".
 if ($tanggal >= date('Y-m-d')) {
     http_response_code(400);
-    echo json_encode(['error' => 'Hanya tanggal yang sudah lewat yang bisa ditandai.']);
+    echo json_encode(['error' => 'Only past dates can be marked.']);
     exit;
 }
 
@@ -58,7 +58,7 @@ if ($action === 'remove') {
     exit;
 }
 
-if ($reason === '') $reason = 'Tidak ada pengerjaan';
+if ($reason === '') $reason = 'No production';
 $reason = mb_substr($reason, 0, 255);
 $uid = (int)(current_user()['id'] ?? 0) ?: null;
 

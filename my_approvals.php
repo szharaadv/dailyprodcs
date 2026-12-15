@@ -27,34 +27,34 @@ $roleLabel = ['foreman' => 'Foreman', 'supervisor' => 'Supervisor', 'admin' => '
 $base_url = '';
 $active_nav = 'my-approvals';
 $section_route = $validType ? $types[$validType]['route'] : 'fopump_check_list.php';
-$page_title = 'Persetujuan Saya';
-$page_subtitle = ($validType ? $types[$validType]['label'] : 'Semua checksheet') . ' · menunggu tanda tangan Anda';
+$page_title = 'My Approvals';
+$page_subtitle = ($validType ? $types[$validType]['label'] : 'All checksheets') . ' · waiting for your signature';
 require __DIR__ . '/includes/app_top.php';
 ?>
 
 <?php if (!$isApprover): ?>
-    <div class="empty-state">Akun Anda bukan approver (Foreman/Supervisor), jadi tidak ada checksheet yang menunggu persetujuan Anda.</div>
+    <div class="empty-state">Your account is not an approver (Foreman/Supervisor), so no checksheets are waiting for your approval.</div>
 <?php else: ?>
 
 <p class="landing-hint" style="margin-bottom:12px;">
-    Menunggu tanda tangan <b><?= htmlspecialchars($roleLabel) ?></b> Anda &mdash; centang baris lalu klik
-    <b>Tanda Tangani Terpilih</b>, atau tanda tangani satu per satu.
+    Waiting for your <b><?= htmlspecialchars($roleLabel) ?></b> signature &mdash; tick rows then click
+    <b>Sign Selected</b>, or sign them one by one.
 </p>
 
 <form method="get" class="admin-form filter-bar" style="margin-bottom:12px;">
     <?php if ($validType): ?><input type="hidden" name="type" value="<?= htmlspecialchars($validType) ?>"><?php endif; ?>
     <div class="form-grid">
         <div class="form-row">
-            <label>Bulan</label>
+            <label>Month</label>
             <select name="month" onchange="this.form.submit()">
-                <option value="0"<?= $fMonth === 0 ? ' selected' : '' ?>>Semua bulan</option>
+                <option value="0"<?= $fMonth === 0 ? ' selected' : '' ?>>All months</option>
                 <?php for ($m = 1; $m <= 12; $m++): ?>
                     <option value="<?= $m ?>"<?= $m === $fMonth ? ' selected' : '' ?>><?= $monthNames[$m] ?></option>
                 <?php endfor; ?>
             </select>
         </div>
         <div class="form-row">
-            <label>Tahun</label>
+            <label>Year</label>
             <select name="year" onchange="this.form.submit()">
                 <?php for ($y = (int)date('Y') - 2; $y <= (int)date('Y') + 1; $y++): ?>
                     <option value="<?= $y ?>"<?= $y === $fYear ? ' selected' : '' ?>><?= $y ?></option>
@@ -69,7 +69,7 @@ require __DIR__ . '/includes/app_top.php';
     <button type="button" id="cs-bulk-sign" class="btn" disabled>
         Tanda Tangani Terpilih (<span id="cs-bulk-count">0</span>)
     </button>
-    <span style="color:#9aa1ab;font-size:13px;"><?= count($rows) ?> baris menunggu</span>
+    <span style="color:#9aa1ab;font-size:13px;"><?= count($rows) ?> rows waiting</span>
 </div>
 <?php endif; ?>
 
@@ -77,7 +77,7 @@ require __DIR__ . '/includes/app_top.php';
 <table class="admin-table">
     <thead>
         <tr>
-            <th style="width:34px;text-align:center;"><input type="checkbox" id="cs-check-all" title="Pilih semua"></th>
+            <th style="width:34px;text-align:center;"><input type="checkbox" id="cs-check-all" title="Select all"></th>
             <th style="width:120px;">Jenis</th><th>Item</th><th>Sign-off trail</th><th style="width:220px;">Aksi</th></tr>
     </thead>
     <tbody>
@@ -103,7 +103,7 @@ require __DIR__ . '/includes/app_top.php';
             </td>
         </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="5" class="empty">Tidak ada checksheet yang menunggu sign-off Anda. 🎉</td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="5" class="empty">No checksheets are waiting for your sign-off. 🎉</td></tr><?php endif; ?>
     </tbody>
 </table>
 </div>
@@ -121,10 +121,10 @@ document.addEventListener('click', async (e) => {
             body: JSON.stringify({ type: btn.dataset.type, header_id: btn.dataset.headerId, role: btn.dataset.role }),
         });
         const data = await res.json();
-        if (!data.success) { alert(data.error || 'Gagal menandatangani.'); btn.disabled = false; return; }
+        if (!data.success) { alert(data.error || 'Signing failed.'); btn.disabled = false; return; }
         location.reload();
     } catch (err) {
-        alert('Gagal menandatangani.');
+        alert('Signing failed.');
         btn.disabled = false;
     }
 });
@@ -176,7 +176,7 @@ document.addEventListener('click', async (e) => {
             alert(signed + ' tanda tangan berhasil disimpan.');
             location.reload();
         } catch (err) {
-            alert('Gagal menandatangani sebagian/semua.');
+            alert('Some or all signatures failed.');
             bulk.disabled = false;
             bulk.textContent = orig;
         }
